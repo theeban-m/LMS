@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: lms
+  datasource:
+    url: jdbc:postgresql://localhost:5432/lms
+    username: postgres
+    password: Password@123
+    driver-class-name: org.postgresql.Driver
+
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+      show-sql: false
+      dialect: org.hibernate.dialect.PostgreSQLDialect
+
