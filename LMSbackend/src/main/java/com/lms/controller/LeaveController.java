@@ -35,7 +35,7 @@ public class LeaveController {
     @Operation(summary = "Get all leave types")
     public ResponseEntity<ApiResponse<List<LeaveTypeResponse>>> getAllLeaveTypes() {
         List<LeaveTypeResponse> types = leaveService.getAllLeaveTypes();
-        return ResponseEntity.ok(ApiResponse.success(types));
+        return ResponseEntity.ok(ApiResponse.success("Leave types retrieved successfully", types));
     }
 
     @PostMapping
@@ -50,14 +50,14 @@ public class LeaveController {
     public ResponseEntity<ApiResponse<List<LeaveRequestResponse>>> getAllLeaves(
             @RequestParam(required = false) LeaveRequestStatus status) {
         List<LeaveRequestResponse> leaves = leaveService.getAllLeaveRequests(status);
-        return ResponseEntity.ok(ApiResponse.success(leaves));
+        return ResponseEntity.ok(ApiResponse.success("Leave requests retrieved successfully", leaves));
     }
 
     @GetMapping("/employee/{employeeId}")
     @Operation(summary = "Get leave requests for a specific employee")
     public ResponseEntity<ApiResponse<List<LeaveRequestResponse>>> getEmployeeLeaves(@PathVariable Long employeeId) {
         List<LeaveRequestResponse> leaves = leaveService.getEmployeeLeaveRequests(employeeId);
-        return ResponseEntity.ok(ApiResponse.success(leaves));
+        return ResponseEntity.ok(ApiResponse.success("Employee leave requests retrieved successfully", leaves));
     }
 
     @GetMapping("/employee/{employeeId}/balances")
@@ -66,7 +66,7 @@ public class LeaveController {
             @PathVariable Long employeeId,
             @RequestParam(required = false) Integer year) {
         List<LeaveBalanceResponse> balances = leaveService.getEmployeeLeaveBalances(employeeId, year);
-        return ResponseEntity.ok(ApiResponse.success(balances));
+        return ResponseEntity.ok(ApiResponse.success("Employee leave balances retrieved successfully", balances));
     }
 
     @PutMapping("/{id}/approve")

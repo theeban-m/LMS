@@ -16,37 +16,19 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex) {
-        ErrorResponse error = ErrorResponse.builder()
-                .success(false)
-                .status(HttpStatus.NOT_FOUND.value())
-                .error("NOT_FOUND")
-                .message(ex.getMessage())
-                .timestamp(LocalDateTime.now())
-                .build();
+        ErrorResponse error = createErrorResponse(HttpStatus.NOT_FOUND.value(), "NOT_FOUND", ex.getMessage());
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
     }
 
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateResource(DuplicateResourceException ex) {
-        ErrorResponse error = ErrorResponse.builder()
-                .success(false)
-                .status(HttpStatus.CONFLICT.value())
-                .error("CONFLICT")
-                .message(ex.getMessage())
-                .timestamp(LocalDateTime.now())
-                .build();
+        ErrorResponse error = createErrorResponse(HttpStatus.CONFLICT.value(), "CONFLICT", ex.getMessage());
         return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex) {
-        ErrorResponse error = ErrorResponse.builder()
-                .success(false)
-                .status(HttpStatus.BAD_REQUEST.value())
-                .error("BAD_REQUEST")
-                .message(ex.getMessage())
-                .timestamp(LocalDateTime.now())
-                .build();
+        ErrorResponse error = createErrorResponse(HttpStatus.BAD_REQUEST.value(), "BAD_REQUEST", ex.getMessage());
         return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
@@ -57,26 +39,29 @@ public class GlobalExceptionHandler {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
 
-        ErrorResponse error = ErrorResponse.builder()
-                .success(false)
-                .status(HttpStatus.BAD_REQUEST.value())
-                .error("VALIDATION_FAILED")
-                .message("Request validation failed")
-                .validationErrors(errors)
-                .timestamp(LocalDateTime.now())
-                .build();
+        ErrorResponse error = createErrorResponse(HttpStatus.BAD_REQUEST.value(), "VALIDATION_FAILED", "Request validation failed");
+        error.setValidationErrors(errors);
         return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
-        ErrorResponse error = ErrorResponse.builder()
-                .success(false)
-                .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
-                .error("INTERNAL_SERVER_ERROR")
-                .message("An unexpected error occurred: " + ex.getMessage())
-                .timestamp(LocalDateTime.now())
-                .build();
+        ErrorResponse error = createErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "INTERNAL_SERVER_ERROR",
+                "An unexpected error occurred: " + ex.getMessage()
+        );
         return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    // Helper method to build a standard ErrorResponse using simple setters
+    private ErrorResponse createErrorResponse(int status, String errorCode, String message) {
+        ErrorResponse error = new ErrorResponse();
+        error.setSuccess(false);
+        error.setStatus(status);
+        error.setError(errorCode);
+        error.setMessage(message);
+        error.setTimestamp(LocalDateTime.now());
+        return error;
     }
 }

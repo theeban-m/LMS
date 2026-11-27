@@ -39,14 +39,14 @@ public class EmployeeController {
     public ResponseEntity<ApiResponse<List<EmployeeResponse>>> getAllEmployees(
             @RequestParam(required = false) EmployeeStatus status) {
         List<EmployeeResponse> employees = employeeService.getAllEmployees(status);
-        return ResponseEntity.ok(ApiResponse.success(employees));
+        return ResponseEntity.ok(ApiResponse.success("Employees retrieved successfully", employees));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get employee by ID")
     public ResponseEntity<ApiResponse<EmployeeResponse>> getEmployeeById(@PathVariable Long id) {
         EmployeeResponse employee = employeeService.getEmployeeById(id);
-        return ResponseEntity.ok(ApiResponse.success(employee));
+        return ResponseEntity.ok(ApiResponse.success("Employee retrieved successfully", employee));
     }
 
     @PutMapping("/{id}")

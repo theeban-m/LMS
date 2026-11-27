@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -52,36 +53,46 @@ public class PayslipService {
 
     @Transactional(readOnly = true)
     public Payslip getPayslipEntityById(Long id) {
-        return payslipRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Payslip not found with id: " + id));
+        Optional<Payslip> optionalPayslip = payslipRepository.findById(id);
+        if (optionalPayslip.isEmpty()) {
+            throw new ResourceNotFoundException("Payslip not found with id: " + id);
+        }
+        return optionalPayslip.get();
     }
 
     private PayslipResponse mapToResponse(Payslip p) {
         PayrollDetail d = p.getPayrollDetail();
-        String deptName = p.getEmployee().getDepartment() != null ? p.getEmployee().getDepartment().getName() : null;
-        String desigTitle = p.getEmployee().getDesignation() != null ? p.getEmployee().getDesignation().getTitle() : null;
 
-        return PayslipResponse.builder()
-                .id(p.getId())
-                .payslipNumber(p.getPayslipNumber())
-                .employeeId(p.getEmployee().getId())
-                .employeeCode(p.getEmployee().getEmployeeCode())
-                .employeeName(p.getEmployee().getFirstName() + " " + p.getEmployee().getLastName())
-                .departmentName(deptName)
-                .designationTitle(desigTitle)
-                .payrollMonth(d.getPayrollRun().getPayrollMonth())
-                .payrollYear(d.getPayrollRun().getPayrollYear())
-                .basicSalary(d.getBasicSalary())
-                .hra(d.getHra())
-                .allowances(d.getAllowances())
-                .grossSalary(d.getGrossSalary())
-                .unpaidLeaveDays(d.getUnpaidLeaveDays())
-                .unpaidLeaveDeduction(d.getUnpaidLeaveDeduction())
-                .standardDeductions(d.getStandardDeductions())
-                .totalDeductions(d.getTotalDeductions())
-                .netSalary(d.getNetSalary())
-                .generatedAt(p.getGeneratedAt())
-                .build();
+        String deptName = null;
+        if (p.getEmployee().getDepartment() != null) {
+            deptName = p.getEmployee().getDepartment().getName();
+        }
+
+        String desigTitle = null;
+        if (p.getEmployee().getDesignation() != null) {
+            desigTitle = p.getEmployee().getDesignation().getTitle();
+        }
+
+        PayslipResponse response = new PayslipResponse();
+        response.setId(p.getId());
+        response.setPayslipNumber(p.getPayslipNumber());
+        response.setEmployeeId(p.getEmployee().getId());
+        response.setEmployeeCode(p.getEmployee().getEmployeeCode());
+        response.setEmployeeName(p.getEmployee().getFirstName() + " " + p.getEmployee().getLastName());
+        response.setDepartmentName(deptName);
+        response.setDesignationTitle(desigTitle);
+        response.setPayrollMonth(d.getPayrollRun().getPayrollMonth());
+        response.setPayrollYear(d.getPayrollRun().getPayrollYear());
+        response.setBasicSalary(d.getBasicSalary());
+        response.setHra(d.getHra());
+        response.setAllowances(d.getAllowances());
+        response.setGrossSalary(d.getGrossSalary());
+        response.setUnpaidLeaveDays(d.getUnpaidLeaveDays());
+        response.setUnpaidLeaveDeduction(d.getUnpaidLeaveDeduction());
+        response.setStandardDeductions(d.getStandardDeductions());
+        response.setTotalDeductions(d.getTotalDeductions());
+        response.setNetSalary(d.getNetSalary());
+        response.setGeneratedAt(p.getGeneratedAt());
+        return response;
     }
 }
-

@@ -61,16 +61,15 @@ public class PayrollService {
             throw new BadRequestException("No active employees found to process payroll.");
         }
 
-        PayrollRun payrollRun = PayrollRun.builder()
-                .payrollMonth(month)
-                .payrollYear(year)
-                .status(PayrollStatus.PROCESSED)
-                .totalGross(BigDecimal.ZERO)
-                .totalDeductions(BigDecimal.ZERO)
-                .totalNet(BigDecimal.ZERO)
-                .totalEmployees(0)
-                .processedAt(LocalDateTime.now())
-                .build();
+        PayrollRun payrollRun = new PayrollRun();
+        payrollRun.setPayrollMonth(month);
+        payrollRun.setPayrollYear(year);
+        payrollRun.setStatus(PayrollStatus.PROCESSED);
+        payrollRun.setTotalGross(BigDecimal.ZERO);
+        payrollRun.setTotalDeductions(BigDecimal.ZERO);
+        payrollRun.setTotalNet(BigDecimal.ZERO);
+        payrollRun.setTotalEmployees(0);
+        payrollRun.setProcessedAt(LocalDateTime.now());
         PayrollRun savedRun = payrollRunRepository.save(payrollRun);
 
         int totalDaysInMonth = YearMonth.of(year, month).lengthOfMonth();
@@ -95,6 +94,7 @@ public class PayrollService {
             BigDecimal allowances = salary.getAllowances();
             BigDecimal grossSalary = basicSalary.add(hra).add(allowances);
 
+            // Calculate Loss of Pay (LOP) for unpaid leave days in this month
             int unpaidLeaveDays = leaveService.calculateUnpaidLeaveDaysInMonth(employee.getId(), year, month);
             BigDecimal unpaidLeaveDeduction = BigDecimal.ZERO;
             if (unpaidLeaveDays > 0) {
@@ -110,48 +110,30 @@ public class PayrollService {
                 netSalary = BigDecimal.ZERO;
             }
 
-            PayrollDetail detail = PayrollDetail.builder()
-                    .payrollRun(savedRun)
-                    .employee(employee)
-                    .basicSalary(basicSalary)
-                    .hra(hra)
-                    .allowances(allowances)
-                    .grossSalary(grossSalary)
-                    .unpaidLeaveDays(unpaidLeaveDays)
-                    .unpaidLeaveDeduction(unpaidLeaveDeduction)
-                    .standardDeductions(standardDeductions)
-                    .totalDeductions(totalDeductions)
-                    .netSalary(netSalary)
-                    .build();
+            PayrollDetail detail = new PayrollDetail();
+            detail.setPayrollRun(savedRun);
+            detail.setEmployee(employee);
+            detail.setBasicSalary(basicSalary);
+            detail.setHra(hra);
+            detail.setAllowances(allowances);
+            detail.setGrossSalary(grossSalary);
+            detail.setUnpaidLeaveDays(unpaidLeaveDays);
+            detail.setUnpaidLeaveDeduction(unpaidLeaveDeduction);
+            detail.setStandardDeductions(standardDeductions);
+            detail.setTotalDeductions(totalDeductions);
+            detail.setNetSalary(netSalary);
             PayrollDetail savedDetail = payrollDetailRepository.save(detail);
 
             List<PayrollDeductionResponse> deductionResponses = new ArrayList<>();
             if (standardDeductions.compareTo(BigDecimal.ZERO) > 0) {
-                PayrollDeduction stdDed = PayrollDeduction.builder()
-                        .payrollDetail(savedDetail)
-                        .deductionName("Standard Deductions")
-                        .amount(standardDeductions)
-                        .build();
-                PayrollDeduction savedStdDed = payrollDeductionRepository.save(stdDed);
-                deductionResponses.add(PayrollDeductionResponse.builder()
-                        .id(savedStdDed.getId())
-                        .deductionName(savedStdDed.getDeductionName())
-                        .amount(savedStdDed.getAmount())
-                        .build());
+                PayrollDeduction savedStdDed = saveDeduction(savedDetail, "Standard Deductions", standardDeductions);
+                deductionResponses.add(mapToDeductionResponse(savedStdDed));
             }
 
             if (unpaidLeaveDeduction.compareTo(BigDecimal.ZERO) > 0) {
-                PayrollDeduction lopDed = PayrollDeduction.builder()
-                        .payrollDetail(savedDetail)
-                        .deductionName("Loss of Pay (" + unpaidLeaveDays + " unpaid days)")
-                        .amount(unpaidLeaveDeduction)
-                        .build();
-                PayrollDeduction savedLopDed = payrollDeductionRepository.save(lopDed);
-                deductionResponses.add(PayrollDeductionResponse.builder()
-                        .id(savedLopDed.getId())
-                        .deductionName(savedLopDed.getDeductionName())
-                        .amount(savedLopDed.getAmount())
-                        .build());
+                String lopName = "Loss of Pay (" + unpaidLeaveDays + " unpaid days)";
+                PayrollDeduction savedLopDed = saveDeduction(savedDetail, lopName, unpaidLeaveDeduction);
+                deductionResponses.add(mapToDeductionResponse(savedLopDed));
             }
 
             runTotalGross = runTotalGross.add(grossSalary);
@@ -159,23 +141,7 @@ public class PayrollService {
             runTotalNet = runTotalNet.add(netSalary);
             processedCount++;
 
-            detailResponses.add(PayrollDetailResponse.builder()
-                    .id(savedDetail.getId())
-                    .payrollRunId(savedRun.getId())
-                    .employeeId(employee.getId())
-                    .employeeCode(employee.getEmployeeCode())
-                    .employeeName(employee.getFirstName() + " " + employee.getLastName())
-                    .basicSalary(basicSalary)
-                    .hra(hra)
-                    .allowances(allowances)
-                    .grossSalary(grossSalary)
-                    .unpaidLeaveDays(unpaidLeaveDays)
-                    .unpaidLeaveDeduction(unpaidLeaveDeduction)
-                    .standardDeductions(standardDeductions)
-                    .totalDeductions(totalDeductions)
-                    .netSalary(netSalary)
-                    .deductions(deductionResponses)
-                    .build());
+            detailResponses.add(mapToDetailResponse(savedDetail, savedRun.getId(), deductionResponses));
         }
 
         if (processedCount == 0) {
@@ -188,11 +154,10 @@ public class PayrollService {
         savedRun.setTotalEmployees(processedCount);
         payrollRunRepository.save(savedRun);
 
-        PayrollRunResponse runResponse = mapToRunResponse(savedRun);
-        return PayrollRunDetailResponse.builder()
-                .payrollRun(runResponse)
-                .employeePayrollDetails(detailResponses)
-                .build();
+        PayrollRunDetailResponse response = new PayrollRunDetailResponse();
+        response.setPayrollRun(mapToRunResponse(savedRun));
+        response.setEmployeePayrollDetails(detailResponses);
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -207,8 +172,11 @@ public class PayrollService {
 
     @Transactional(readOnly = true)
     public PayrollRunDetailResponse getPayrollRunById(Long id) {
-        PayrollRun run = payrollRunRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Payroll run not found with id: " + id));
+        Optional<PayrollRun> optionalRun = payrollRunRepository.findById(id);
+        if (optionalRun.isEmpty()) {
+            throw new ResourceNotFoundException("Payroll run not found with id: " + id);
+        }
+        PayrollRun run = optionalRun.get();
 
         List<PayrollDetail> details = payrollDetailRepository.findByPayrollRunId(id);
         List<PayrollDetailResponse> detailResponses = new ArrayList<>();
@@ -216,41 +184,23 @@ public class PayrollService {
             List<PayrollDeduction> deductions = payrollDeductionRepository.findByPayrollDetailId(detail.getId());
             List<PayrollDeductionResponse> dedResponses = new ArrayList<>();
             for (PayrollDeduction d : deductions) {
-                dedResponses.add(PayrollDeductionResponse.builder()
-                        .id(d.getId())
-                        .deductionName(d.getDeductionName())
-                        .amount(d.getAmount())
-                        .build());
+                dedResponses.add(mapToDeductionResponse(d));
             }
-
-            detailResponses.add(PayrollDetailResponse.builder()
-                    .id(detail.getId())
-                    .payrollRunId(run.getId())
-                    .employeeId(detail.getEmployee().getId())
-                    .employeeCode(detail.getEmployee().getEmployeeCode())
-                    .employeeName(detail.getEmployee().getFirstName() + " " + detail.getEmployee().getLastName())
-                    .basicSalary(detail.getBasicSalary())
-                    .hra(detail.getHra())
-                    .allowances(detail.getAllowances())
-                    .grossSalary(detail.getGrossSalary())
-                    .unpaidLeaveDays(detail.getUnpaidLeaveDays())
-                    .unpaidLeaveDeduction(detail.getUnpaidLeaveDeduction())
-                    .standardDeductions(detail.getStandardDeductions())
-                    .totalDeductions(detail.getTotalDeductions())
-                    .netSalary(detail.getNetSalary())
-                    .deductions(dedResponses)
-                    .build());
+            detailResponses.add(mapToDetailResponse(detail, run.getId(), dedResponses));
         }
 
-        return PayrollRunDetailResponse.builder()
-                .payrollRun(mapToRunResponse(run))
-                .employeePayrollDetails(detailResponses)
-                .build();
+        PayrollRunDetailResponse response = new PayrollRunDetailResponse();
+        response.setPayrollRun(mapToRunResponse(run));
+        response.setEmployeePayrollDetails(detailResponses);
+        return response;
     }
 
     public PayrollRunResponse approvePayroll(Long id, ApprovePayrollRequest request) {
-        PayrollRun run = payrollRunRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Payroll run not found with id: " + id));
+        Optional<PayrollRun> optionalRun = payrollRunRepository.findById(id);
+        if (optionalRun.isEmpty()) {
+            throw new ResourceNotFoundException("Payroll run not found with id: " + id);
+        }
+        PayrollRun run = optionalRun.get();
 
         if (run.getStatus() == PayrollStatus.APPROVED) {
             throw new BadRequestException("Payroll run is already approved.");
@@ -261,6 +211,7 @@ public class PayrollService {
         run.setApprovedBy(request.getApprovedBy());
         PayrollRun updatedRun = payrollRunRepository.save(run);
 
+        // Generate a payslip for each employee in this payroll run
         List<PayrollDetail> details = payrollDetailRepository.findByPayrollRunId(id);
         for (PayrollDetail detail : details) {
             if (payslipRepository.findByPayrollDetailId(detail.getId()).isEmpty()) {
@@ -268,12 +219,11 @@ public class PayrollService {
                         String.format("%02d", run.getPayrollMonth()) + "-" +
                         detail.getEmployee().getEmployeeCode();
 
-                Payslip payslip = Payslip.builder()
-                        .payslipNumber(payslipNum)
-                        .payrollDetail(detail)
-                        .employee(detail.getEmployee())
-                        .generatedAt(LocalDateTime.now())
-                        .build();
+                Payslip payslip = new Payslip();
+                payslip.setPayslipNumber(payslipNum);
+                payslip.setPayrollDetail(detail);
+                payslip.setEmployee(detail.getEmployee());
+                payslip.setGeneratedAt(LocalDateTime.now());
                 payslipRepository.save(payslip);
             }
         }
@@ -281,21 +231,56 @@ public class PayrollService {
         return mapToRunResponse(updatedRun);
     }
 
+    private PayrollDeduction saveDeduction(PayrollDetail detail, String name, BigDecimal amount) {
+        PayrollDeduction deduction = new PayrollDeduction();
+        deduction.setPayrollDetail(detail);
+        deduction.setDeductionName(name);
+        deduction.setAmount(amount);
+        return payrollDeductionRepository.save(deduction);
+    }
+
+    private PayrollDeductionResponse mapToDeductionResponse(PayrollDeduction deduction) {
+        PayrollDeductionResponse response = new PayrollDeductionResponse();
+        response.setId(deduction.getId());
+        response.setDeductionName(deduction.getDeductionName());
+        response.setAmount(deduction.getAmount());
+        return response;
+    }
+
+    private PayrollDetailResponse mapToDetailResponse(PayrollDetail detail, Long runId, List<PayrollDeductionResponse> deductions) {
+        PayrollDetailResponse response = new PayrollDetailResponse();
+        response.setId(detail.getId());
+        response.setPayrollRunId(runId);
+        response.setEmployeeId(detail.getEmployee().getId());
+        response.setEmployeeCode(detail.getEmployee().getEmployeeCode());
+        response.setEmployeeName(detail.getEmployee().getFirstName() + " " + detail.getEmployee().getLastName());
+        response.setBasicSalary(detail.getBasicSalary());
+        response.setHra(detail.getHra());
+        response.setAllowances(detail.getAllowances());
+        response.setGrossSalary(detail.getGrossSalary());
+        response.setUnpaidLeaveDays(detail.getUnpaidLeaveDays());
+        response.setUnpaidLeaveDeduction(detail.getUnpaidLeaveDeduction());
+        response.setStandardDeductions(detail.getStandardDeductions());
+        response.setTotalDeductions(detail.getTotalDeductions());
+        response.setNetSalary(detail.getNetSalary());
+        response.setDeductions(deductions);
+        return response;
+    }
+
     private PayrollRunResponse mapToRunResponse(PayrollRun run) {
-        return PayrollRunResponse.builder()
-                .id(run.getId())
-                .payrollMonth(run.getPayrollMonth())
-                .payrollYear(run.getPayrollYear())
-                .status(run.getStatus())
-                .totalEmployees(run.getTotalEmployees())
-                .totalGross(run.getTotalGross())
-                .totalDeductions(run.getTotalDeductions())
-                .totalNet(run.getTotalNet())
-                .processedAt(run.getProcessedAt())
-                .approvedAt(run.getApprovedAt())
-                .approvedBy(run.getApprovedBy())
-                .createdAt(run.getCreatedAt())
-                .build();
+        PayrollRunResponse response = new PayrollRunResponse();
+        response.setId(run.getId());
+        response.setPayrollMonth(run.getPayrollMonth());
+        response.setPayrollYear(run.getPayrollYear());
+        response.setStatus(run.getStatus());
+        response.setTotalEmployees(run.getTotalEmployees());
+        response.setTotalGross(run.getTotalGross());
+        response.setTotalDeductions(run.getTotalDeductions());
+        response.setTotalNet(run.getTotalNet());
+        response.setProcessedAt(run.getProcessedAt());
+        response.setApprovedAt(run.getApprovedAt());
+        response.setApprovedBy(run.getApprovedBy());
+        response.setCreatedAt(run.getCreatedAt());
+        return response;
     }
 }
-

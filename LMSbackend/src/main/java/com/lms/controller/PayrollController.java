@@ -38,14 +38,14 @@ public class PayrollController {
     @Operation(summary = "Get all payroll runs history")
     public ResponseEntity<ApiResponse<List<PayrollRunResponse>>> getAllPayrollRuns() {
         List<PayrollRunResponse> runs = payrollService.getAllPayrollRuns();
-        return ResponseEntity.ok(ApiResponse.success(runs));
+        return ResponseEntity.ok(ApiResponse.success("Payroll runs retrieved successfully", runs));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get payroll run details and employee breakdowns by run ID")
     public ResponseEntity<ApiResponse<PayrollRunDetailResponse>> getPayrollRunById(@PathVariable Long id) {
         PayrollRunDetailResponse response = payrollService.getPayrollRunById(id);
-        return ResponseEntity.ok(ApiResponse.success(response));
+        return ResponseEntity.ok(ApiResponse.success("Payroll run details retrieved successfully", response));
     }
 
     @PutMapping("/{id}/approve")

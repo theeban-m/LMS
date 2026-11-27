@@ -45,12 +45,11 @@ public class LeaveService {
             throw new DuplicateResourceException("Leave type with name '" + request.getName() + "' already exists");
         }
 
-        LeaveType leaveType = LeaveType.builder()
-                .name(request.getName().trim().toUpperCase())
-                .description(request.getDescription())
-                .isPaid(request.getIsPaid())
-                .maxDaysPerYear(request.getMaxDaysPerYear())
-                .build();
+        LeaveType leaveType = new LeaveType();
+        leaveType.setName(request.getName().trim().toUpperCase());
+        leaveType.setDescription(request.getDescription());
+        leaveType.setIsPaid(request.getIsPaid());
+        leaveType.setMaxDaysPerYear(request.getMaxDaysPerYear());
 
         LeaveType saved = leaveTypeRepository.save(leaveType);
         return mapToTypeResponse(saved);
@@ -68,8 +67,11 @@ public class LeaveService {
 
     @Transactional(readOnly = true)
     public LeaveType getLeaveTypeEntityById(Long id) {
-        return leaveTypeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Leave type not found with id: " + id));
+        Optional<LeaveType> optionalType = leaveTypeRepository.findById(id);
+        if (optionalType.isEmpty()) {
+            throw new ResourceNotFoundException("Leave type not found with id: " + id);
+        }
+        return optionalType.get();
     }
 
     public LeaveRequestResponse applyLeave(ApplyLeaveRequest request) {
@@ -80,6 +82,7 @@ public class LeaveService {
             throw new BadRequestException("Leave start date cannot be after end date");
         }
 
+        // +1 because both start date and end date are inclusive
         int totalDays = (int) ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1;
         int requestYear = request.getStartDate().getYear();
 
@@ -91,23 +94,25 @@ public class LeaveService {
             }
         }
 
-        LeaveRequest leaveRequest = LeaveRequest.builder()
-                .employee(employee)
-                .leaveType(leaveType)
-                .startDate(request.getStartDate())
-                .endDate(request.getEndDate())
-                .totalDays(totalDays)
-                .reason(request.getReason())
-                .status(LeaveRequestStatus.PENDING)
-                .build();
+        LeaveRequest leaveRequest = new LeaveRequest();
+        leaveRequest.setEmployee(employee);
+        leaveRequest.setLeaveType(leaveType);
+        leaveRequest.setStartDate(request.getStartDate());
+        leaveRequest.setEndDate(request.getEndDate());
+        leaveRequest.setTotalDays(totalDays);
+        leaveRequest.setReason(request.getReason());
+        leaveRequest.setStatus(LeaveRequestStatus.PENDING);
 
         LeaveRequest saved = leaveRequestRepository.save(leaveRequest);
         return mapToRequestResponse(saved);
     }
 
     public LeaveRequestResponse approveLeave(Long id) {
-        LeaveRequest leave = leaveRequestRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Leave request not found with id: " + id));
+        Optional<LeaveRequest> optionalLeave = leaveRequestRepository.findById(id);
+        if (optionalLeave.isEmpty()) {
+            throw new ResourceNotFoundException("Leave request not found with id: " + id);
+        }
+        LeaveRequest leave = optionalLeave.get();
 
         if (leave.getStatus() != LeaveRequestStatus.PENDING) {
             throw new BadRequestException("Cannot approve leave request that is already " + leave.getStatus());
@@ -131,8 +136,11 @@ public class LeaveService {
     }
 
     public LeaveRequestResponse rejectLeave(Long id, RejectLeaveRequest request) {
-        LeaveRequest leave = leaveRequestRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Leave request not found with id: " + id));
+        Optional<LeaveRequest> optionalLeave = leaveRequestRepository.findById(id);
+        if (optionalLeave.isEmpty()) {
+            throw new ResourceNotFoundException("Leave request not found with id: " + id);
+        }
+        LeaveRequest leave = optionalLeave.get();
 
         if (leave.getStatus() != LeaveRequestStatus.PENDING) {
             throw new BadRequestException("Cannot reject leave request that is already " + leave.getStatus());
@@ -174,7 +182,13 @@ public class LeaveService {
     @Transactional(readOnly = true)
     public List<LeaveBalanceResponse> getEmployeeLeaveBalances(Long employeeId, Integer year) {
         employeeService.getEmployeeEntityById(employeeId);
-        int targetYear = (year != null) ? year : LocalDate.now().getYear();
+
+        int targetYear;
+        if (year != null) {
+            targetYear = year;
+        } else {
+            targetYear = LocalDate.now().getYear();
+        }
 
         List<LeaveBalance> balances = leaveBalanceRepository.findByEmployeeIdAndYear(employeeId, targetYear);
         List<LeaveBalanceResponse> responses = new ArrayList<>();
@@ -195,8 +209,16 @@ public class LeaveService {
         int totalUnpaidDays = 0;
         for (LeaveRequest req : approvedLeaves) {
             if (Boolean.FALSE.equals(req.getLeaveType().getIsPaid())) {
-                LocalDate overlapStart = req.getStartDate().isBefore(monthStart) ? monthStart : req.getStartDate();
-                LocalDate overlapEnd = req.getEndDate().isAfter(monthEnd) ? monthEnd : req.getEndDate();
+                // Only count the days that fall inside the target month
+                LocalDate overlapStart = req.getStartDate();
+                if (overlapStart.isBefore(monthStart)) {
+                    overlapStart = monthStart;
+                }
+
+                LocalDate overlapEnd = req.getEndDate();
+                if (overlapEnd.isAfter(monthEnd)) {
+                    overlapEnd = monthEnd;
+                }
 
                 if (!overlapStart.isAfter(overlapEnd)) {
                     int days = (int) ChronoUnit.DAYS.between(overlapStart, overlapEnd) + 1;
@@ -215,64 +237,74 @@ public class LeaveService {
             return existingOpt.get();
         }
 
-        int maxDays = leaveType.getMaxDaysPerYear() != null ? leaveType.getMaxDaysPerYear() : 0;
-        LeaveBalance newBalance = LeaveBalance.builder()
-                .employee(employee)
-                .leaveType(leaveType)
-                .year(year)
-                .totalDays(maxDays)
-                .usedDays(0)
-                .balanceDays(maxDays)
-                .build();
+        int maxDays = 0;
+        if (leaveType.getMaxDaysPerYear() != null) {
+            maxDays = leaveType.getMaxDaysPerYear();
+        }
+
+        LeaveBalance newBalance = new LeaveBalance();
+        newBalance.setEmployee(employee);
+        newBalance.setLeaveType(leaveType);
+        newBalance.setYear(year);
+        newBalance.setTotalDays(maxDays);
+        newBalance.setUsedDays(0);
+        newBalance.setBalanceDays(maxDays);
         return leaveBalanceRepository.save(newBalance);
     }
 
     private LeaveTypeResponse mapToTypeResponse(LeaveType lt) {
-        return LeaveTypeResponse.builder()
-                .id(lt.getId())
-                .name(lt.getName())
-                .description(lt.getDescription())
-                .isPaid(lt.getIsPaid())
-                .maxDaysPerYear(lt.getMaxDaysPerYear())
-                .build();
+        LeaveTypeResponse response = new LeaveTypeResponse();
+        response.setId(lt.getId());
+        response.setName(lt.getName());
+        response.setDescription(lt.getDescription());
+        response.setIsPaid(lt.getIsPaid());
+        response.setMaxDaysPerYear(lt.getMaxDaysPerYear());
+        return response;
     }
 
     private LeaveRequestResponse mapToRequestResponse(LeaveRequest req) {
-        String empCode = req.getEmployee() != null ? req.getEmployee().getEmployeeCode() : null;
-        String empName = req.getEmployee() != null ? (req.getEmployee().getFirstName() + " " + req.getEmployee().getLastName()) : null;
-        Long typeId = req.getLeaveType() != null ? req.getLeaveType().getId() : null;
-        String typeName = req.getLeaveType() != null ? req.getLeaveType().getName() : null;
-        Boolean isPaid = req.getLeaveType() != null ? req.getLeaveType().getIsPaid() : true;
+        LeaveRequestResponse response = new LeaveRequestResponse();
+        response.setId(req.getId());
+        response.setStartDate(req.getStartDate());
+        response.setEndDate(req.getEndDate());
+        response.setTotalDays(req.getTotalDays());
+        response.setReason(req.getReason());
+        response.setStatus(req.getStatus());
+        response.setRejectionReason(req.getRejectionReason());
+        response.setCreatedAt(req.getCreatedAt());
 
-        return LeaveRequestResponse.builder()
-                .id(req.getId())
-                .employeeId(req.getEmployee() != null ? req.getEmployee().getId() : null)
-                .employeeCode(empCode)
-                .employeeName(empName)
-                .leaveTypeId(typeId)
-                .leaveTypeName(typeName)
-                .isPaid(isPaid)
-                .startDate(req.getStartDate())
-                .endDate(req.getEndDate())
-                .totalDays(req.getTotalDays())
-                .reason(req.getReason())
-                .status(req.getStatus())
-                .rejectionReason(req.getRejectionReason())
-                .createdAt(req.getCreatedAt())
-                .build();
+        if (req.getEmployee() != null) {
+            response.setEmployeeId(req.getEmployee().getId());
+            response.setEmployeeCode(req.getEmployee().getEmployeeCode());
+            response.setEmployeeName(req.getEmployee().getFirstName() + " " + req.getEmployee().getLastName());
+        }
+
+        if (req.getLeaveType() != null) {
+            response.setLeaveTypeId(req.getLeaveType().getId());
+            response.setLeaveTypeName(req.getLeaveType().getName());
+            response.setIsPaid(req.getLeaveType().getIsPaid());
+        } else {
+            response.setIsPaid(true);
+        }
+
+        return response;
     }
 
     private LeaveBalanceResponse mapToBalanceResponse(LeaveBalance bal) {
-        return LeaveBalanceResponse.builder()
-                .id(bal.getId())
-                .employeeId(bal.getEmployee() != null ? bal.getEmployee().getId() : null)
-                .leaveTypeId(bal.getLeaveType() != null ? bal.getLeaveType().getId() : null)
-                .leaveTypeName(bal.getLeaveType() != null ? bal.getLeaveType().getName() : null)
-                .year(bal.getYear())
-                .totalDays(bal.getTotalDays())
-                .usedDays(bal.getUsedDays())
-                .balanceDays(bal.getBalanceDays())
-                .build();
+        LeaveBalanceResponse response = new LeaveBalanceResponse();
+        response.setId(bal.getId());
+        response.setYear(bal.getYear());
+        response.setTotalDays(bal.getTotalDays());
+        response.setUsedDays(bal.getUsedDays());
+        response.setBalanceDays(bal.getBalanceDays());
+
+        if (bal.getEmployee() != null) {
+            response.setEmployeeId(bal.getEmployee().getId());
+        }
+        if (bal.getLeaveType() != null) {
+            response.setLeaveTypeId(bal.getLeaveType().getId());
+            response.setLeaveTypeName(bal.getLeaveType().getName());
+        }
+        return response;
     }
 }
-

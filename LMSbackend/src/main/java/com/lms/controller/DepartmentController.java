@@ -37,7 +37,7 @@ public class DepartmentController {
     @Operation(summary = "Get all departments")
     public ResponseEntity<ApiResponse<List<DepartmentResponse>>> getAllDepartments() {
         List<DepartmentResponse> departments = departmentService.getAllDepartments();
-        return ResponseEntity.ok(ApiResponse.success(departments));
+        return ResponseEntity.ok(ApiResponse.success("Departments retrieved successfully", departments));
     }
 
     @PostMapping("/{departmentId}/designations")
@@ -53,7 +53,7 @@ public class DepartmentController {
     @Operation(summary = "Get designations by department")
     public ResponseEntity<ApiResponse<List<DesignationResponse>>> getDesignations(@PathVariable Long departmentId) {
         List<DesignationResponse> designations = departmentService.getDesignationsByDepartment(departmentId);
-        return ResponseEntity.ok(ApiResponse.success(designations));
+        return ResponseEntity.ok(ApiResponse.success("Designations retrieved successfully", designations));
     }
 }
 

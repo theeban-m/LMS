@@ -36,14 +36,14 @@ public class SalaryController {
     @Operation(summary = "Get active salary for an employee")
     public ResponseEntity<ApiResponse<SalaryResponse>> getActiveSalary(@PathVariable Long employeeId) {
         SalaryResponse response = salaryService.getActiveSalaryByEmployeeId(employeeId);
-        return ResponseEntity.ok(ApiResponse.success(response));
+        return ResponseEntity.ok(ApiResponse.success("Active salary retrieved successfully", response));
     }
 
     @GetMapping("/{employeeId}/history")
     @Operation(summary = "Get full salary revision history for an employee")
     public ResponseEntity<ApiResponse<List<SalaryResponse>>> getSalaryHistory(@PathVariable Long employeeId) {
         List<SalaryResponse> history = salaryService.getSalaryHistoryByEmployeeId(employeeId);
-        return ResponseEntity.ok(ApiResponse.success(history));
+        return ResponseEntity.ok(ApiResponse.success("Salary history retrieved successfully", history));
     }
 
     @PutMapping("/{id}")

@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -47,17 +48,16 @@ public class EmployeeService {
             designation = departmentService.getDesignationEntityById(request.getDesignationId());
         }
 
-        Employee employee = Employee.builder()
-                .employeeCode(request.getEmployeeCode().trim().toUpperCase())
-                .firstName(request.getFirstName().trim())
-                .lastName(request.getLastName().trim())
-                .email(request.getEmail().trim().toLowerCase())
-                .phone(request.getPhone())
-                .joiningDate(request.getJoiningDate())
-                .department(department)
-                .designation(designation)
-                .status(EmployeeStatus.ACTIVE)
-                .build();
+        Employee employee = new Employee();
+        employee.setEmployeeCode(request.getEmployeeCode().trim().toUpperCase());
+        employee.setFirstName(request.getFirstName().trim());
+        employee.setLastName(request.getLastName().trim());
+        employee.setEmail(request.getEmail().trim().toLowerCase());
+        employee.setPhone(request.getPhone());
+        employee.setJoiningDate(request.getJoiningDate());
+        employee.setDepartment(department);
+        employee.setDesignation(designation);
+        employee.setStatus(EmployeeStatus.ACTIVE);
 
         Employee saved = employeeRepository.save(employee);
         return mapToResponse(saved);
@@ -124,8 +124,11 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public Employee getEmployeeEntityById(Long id) {
-        return employeeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + id));
+        Optional<Employee> optionalEmployee = employeeRepository.findById(id);
+        if (optionalEmployee.isEmpty()) {
+            throw new ResourceNotFoundException("Employee not found with id: " + id);
+        }
+        return optionalEmployee.get();
     }
 
     @Transactional(readOnly = true)
@@ -134,22 +137,26 @@ public class EmployeeService {
     }
 
     private EmployeeResponse mapToResponse(Employee emp) {
-        return EmployeeResponse.builder()
-                .id(emp.getId())
-                .employeeCode(emp.getEmployeeCode())
-                .firstName(emp.getFirstName())
-                .lastName(emp.getLastName())
-                .email(emp.getEmail())
-                .phone(emp.getPhone())
-                .joiningDate(emp.getJoiningDate())
-                .departmentId(emp.getDepartment() != null ? emp.getDepartment().getId() : null)
-                .departmentName(emp.getDepartment() != null ? emp.getDepartment().getName() : null)
-                .designationId(emp.getDesignation() != null ? emp.getDesignation().getId() : null)
-                .designationTitle(emp.getDesignation() != null ? emp.getDesignation().getTitle() : null)
-                .status(emp.getStatus())
-                .createdAt(emp.getCreatedAt())
-                .updatedAt(emp.getUpdatedAt())
-                .build();
+        EmployeeResponse response = new EmployeeResponse();
+        response.setId(emp.getId());
+        response.setEmployeeCode(emp.getEmployeeCode());
+        response.setFirstName(emp.getFirstName());
+        response.setLastName(emp.getLastName());
+        response.setEmail(emp.getEmail());
+        response.setPhone(emp.getPhone());
+        response.setJoiningDate(emp.getJoiningDate());
+        response.setStatus(emp.getStatus());
+        response.setCreatedAt(emp.getCreatedAt());
+        response.setUpdatedAt(emp.getUpdatedAt());
+
+        if (emp.getDepartment() != null) {
+            response.setDepartmentId(emp.getDepartment().getId());
+            response.setDepartmentName(emp.getDepartment().getName());
+        }
+        if (emp.getDesignation() != null) {
+            response.setDesignationId(emp.getDesignation().getId());
+            response.setDesignationTitle(emp.getDesignation().getTitle());
+        }
+        return response;
     }
 }
-

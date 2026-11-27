@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -36,12 +37,11 @@ public class DepartmentService {
             throw new DuplicateResourceException("Department with code '" + request.getCode() + "' already exists");
         }
 
-        Department department = Department.builder()
-                .name(request.getName().trim())
-                .code(request.getCode().trim().toUpperCase())
-                .description(request.getDescription())
-                .isActive(true)
-                .build();
+        Department department = new Department();
+        department.setName(request.getName().trim());
+        department.setCode(request.getCode().trim().toUpperCase());
+        department.setDescription(request.getDescription());
+        department.setIsActive(true);
 
         Department saved = departmentRepository.save(department);
         return mapToDepartmentResponse(saved);
@@ -59,18 +59,20 @@ public class DepartmentService {
 
     @Transactional(readOnly = true)
     public Department getDepartmentEntityById(Long id) {
-        return departmentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Department not found with id: " + id));
+        Optional<Department> optionalDepartment = departmentRepository.findById(id);
+        if (optionalDepartment.isEmpty()) {
+            throw new ResourceNotFoundException("Department not found with id: " + id);
+        }
+        return optionalDepartment.get();
     }
 
     public DesignationResponse addDesignation(Long departmentId, CreateDesignationRequest request) {
         Department department = getDepartmentEntityById(departmentId);
 
-        Designation designation = Designation.builder()
-                .title(request.getTitle().trim())
-                .department(department)
-                .isActive(true)
-                .build();
+        Designation designation = new Designation();
+        designation.setTitle(request.getTitle().trim());
+        designation.setDepartment(department);
+        designation.setIsActive(true);
 
         Designation saved = designationRepository.save(designation);
         return mapToDesignationResponse(saved);
@@ -78,7 +80,9 @@ public class DepartmentService {
 
     @Transactional(readOnly = true)
     public List<DesignationResponse> getDesignationsByDepartment(Long departmentId) {
+        // Verify department exists before fetching designations
         getDepartmentEntityById(departmentId);
+
         List<Designation> designations = designationRepository.findByDepartmentId(departmentId);
         List<DesignationResponse> responses = new ArrayList<>();
         for (Designation desig : designations) {
@@ -89,29 +93,34 @@ public class DepartmentService {
 
     @Transactional(readOnly = true)
     public Designation getDesignationEntityById(Long id) {
-        return designationRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Designation not found with id: " + id));
+        Optional<Designation> optionalDesignation = designationRepository.findById(id);
+        if (optionalDesignation.isEmpty()) {
+            throw new ResourceNotFoundException("Designation not found with id: " + id);
+        }
+        return optionalDesignation.get();
     }
 
     private DepartmentResponse mapToDepartmentResponse(Department dept) {
-        return DepartmentResponse.builder()
-                .id(dept.getId())
-                .name(dept.getName())
-                .code(dept.getCode())
-                .description(dept.getDescription())
-                .isActive(dept.getIsActive())
-                .createdAt(dept.getCreatedAt())
-                .build();
+        DepartmentResponse response = new DepartmentResponse();
+        response.setId(dept.getId());
+        response.setName(dept.getName());
+        response.setCode(dept.getCode());
+        response.setDescription(dept.getDescription());
+        response.setIsActive(dept.getIsActive());
+        response.setCreatedAt(dept.getCreatedAt());
+        return response;
     }
 
     private DesignationResponse mapToDesignationResponse(Designation desig) {
-        return DesignationResponse.builder()
-                .id(desig.getId())
-                .title(desig.getTitle())
-                .departmentId(desig.getDepartment() != null ? desig.getDepartment().getId() : null)
-                .departmentName(desig.getDepartment() != null ? desig.getDepartment().getName() : null)
-                .isActive(desig.getIsActive())
-                .build();
+        DesignationResponse response = new DesignationResponse();
+        response.setId(desig.getId());
+        response.setTitle(desig.getTitle());
+        response.setIsActive(desig.getIsActive());
+
+        if (desig.getDepartment() != null) {
+            response.setDepartmentId(desig.getDepartment().getId());
+            response.setDepartmentName(desig.getDepartment().getName());
+        }
+        return response;
     }
 }
-

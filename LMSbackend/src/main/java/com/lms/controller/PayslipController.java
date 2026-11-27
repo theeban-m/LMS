@@ -28,14 +28,14 @@ public class PayslipController {
     @Operation(summary = "Get all payslips history for an employee")
     public ResponseEntity<ApiResponse<List<PayslipResponse>>> getEmployeePayslips(@PathVariable Long employeeId) {
         List<PayslipResponse> payslips = payslipService.getPayslipHistoryByEmployeeId(employeeId);
-        return ResponseEntity.ok(ApiResponse.success(payslips));
+        return ResponseEntity.ok(ApiResponse.success("Employee payslips retrieved successfully", payslips));
     }
 
     @GetMapping("/detail/{id}")
     @Operation(summary = "Get single payslip details by payslip ID")
     public ResponseEntity<ApiResponse<PayslipResponse>> getPayslipById(@PathVariable Long id) {
         PayslipResponse payslip = payslipService.getPayslipById(id);
-        return ResponseEntity.ok(ApiResponse.success(payslip));
+        return ResponseEntity.ok(ApiResponse.success("Payslip retrieved successfully", payslip));
     }
 
     @GetMapping("/{id}/download")

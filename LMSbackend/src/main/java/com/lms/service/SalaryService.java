@@ -30,6 +30,7 @@ public class SalaryService {
     public SalaryResponse assignSalary(AssignSalaryRequest request) {
         Employee employee = employeeService.getEmployeeEntityById(request.getEmployeeId());
 
+        // Deactivate the old active salary if the employee already has one
         Optional<EmployeeSalary> currentActiveOpt = employeeSalaryRepository.findByEmployeeIdAndIsActiveTrue(employee.getId());
         if (currentActiveOpt.isPresent()) {
             EmployeeSalary current = currentActiveOpt.get();
@@ -42,24 +43,26 @@ public class SalaryService {
             employeeSalaryRepository.save(current);
         }
 
-        EmployeeSalary newSalary = EmployeeSalary.builder()
-                .employee(employee)
-                .basicSalary(request.getBasicSalary())
-                .hra(request.getHra())
-                .allowances(request.getAllowances())
-                .deductions(request.getDeductions())
-                .effectiveFrom(request.getEffectiveFrom())
-                .isActive(true)
-                .build();
+        EmployeeSalary newSalary = new EmployeeSalary();
+        newSalary.setEmployee(employee);
+        newSalary.setBasicSalary(request.getBasicSalary());
+        newSalary.setHra(request.getHra());
+        newSalary.setAllowances(request.getAllowances());
+        newSalary.setDeductions(request.getDeductions());
+        newSalary.setEffectiveFrom(request.getEffectiveFrom());
+        newSalary.setIsActive(true);
 
         EmployeeSalary saved = employeeSalaryRepository.save(newSalary);
         return mapToResponse(saved);
     }
 
     public SalaryResponse updateSalary(Long id, UpdateSalaryRequest request) {
-        EmployeeSalary salary = employeeSalaryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Salary structure not found with id: " + id));
+        Optional<EmployeeSalary> optionalSalary = employeeSalaryRepository.findById(id);
+        if (optionalSalary.isEmpty()) {
+            throw new ResourceNotFoundException("Salary structure not found with id: " + id);
+        }
 
+        EmployeeSalary salary = optionalSalary.get();
         salary.setBasicSalary(request.getBasicSalary());
         salary.setHra(request.getHra());
         salary.setAllowances(request.getAllowances());
@@ -75,10 +78,12 @@ public class SalaryService {
     public SalaryResponse getActiveSalaryByEmployeeId(Long employeeId) {
         employeeService.getEmployeeEntityById(employeeId);
 
-        EmployeeSalary salary = employeeSalaryRepository.findByEmployeeIdAndIsActiveTrue(employeeId)
-                .orElseThrow(() -> new ResourceNotFoundException("No active salary structure found for employee id: " + employeeId));
+        Optional<EmployeeSalary> optionalSalary = employeeSalaryRepository.findByEmployeeIdAndIsActiveTrue(employeeId);
+        if (optionalSalary.isEmpty()) {
+            throw new ResourceNotFoundException("No active salary structure found for employee id: " + employeeId);
+        }
 
-        return mapToResponse(salary);
+        return mapToResponse(optionalSalary.get());
     }
 
     @Transactional(readOnly = true)
@@ -111,22 +116,21 @@ public class SalaryService {
             employeeCode = sal.getEmployee().getEmployeeCode();
         }
 
-        return SalaryResponse.builder()
-                .id(sal.getId())
-                .employeeId(empId)
-                .employeeCode(employeeCode)
-                .employeeName(employeeName)
-                .basicSalary(sal.getBasicSalary())
-                .hra(sal.getHra())
-                .allowances(sal.getAllowances())
-                .grossSalary(gross)
-                .deductions(sal.getDeductions())
-                .netSalary(net)
-                .effectiveFrom(sal.getEffectiveFrom())
-                .effectiveTo(sal.getEffectiveTo())
-                .isActive(sal.getIsActive())
-                .createdAt(sal.getCreatedAt())
-                .build();
+        SalaryResponse response = new SalaryResponse();
+        response.setId(sal.getId());
+        response.setEmployeeId(empId);
+        response.setEmployeeCode(employeeCode);
+        response.setEmployeeName(employeeName);
+        response.setBasicSalary(sal.getBasicSalary());
+        response.setHra(sal.getHra());
+        response.setAllowances(sal.getAllowances());
+        response.setGrossSalary(gross);
+        response.setDeductions(sal.getDeductions());
+        response.setNetSalary(net);
+        response.setEffectiveFrom(sal.getEffectiveFrom());
+        response.setEffectiveTo(sal.getEffectiveTo());
+        response.setIsActive(sal.getIsActive());
+        response.setCreatedAt(sal.getCreatedAt());
+        return response;
     }
 }
-

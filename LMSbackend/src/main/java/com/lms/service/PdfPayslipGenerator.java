@@ -55,8 +55,15 @@ public class PdfPayslipGenerator {
         addCell(empTable, "Email:", boldFont, Color.LIGHT_GRAY);
         addCell(empTable, payslip.getEmployee().getEmail(), regularFont, Color.WHITE);
 
-        String deptName = payslip.getEmployee().getDepartment() != null ? payslip.getEmployee().getDepartment().getName() : "N/A";
-        String desigTitle = payslip.getEmployee().getDesignation() != null ? payslip.getEmployee().getDesignation().getTitle() : "N/A";
+        String deptName = "N/A";
+        if (payslip.getEmployee().getDepartment() != null) {
+            deptName = payslip.getEmployee().getDepartment().getName();
+        }
+        String desigTitle = "N/A";
+        if (payslip.getEmployee().getDesignation() != null) {
+            desigTitle = payslip.getEmployee().getDesignation().getTitle();
+        }
+
         addCell(empTable, "Department:", boldFont, Color.LIGHT_GRAY);
         addCell(empTable, deptName, regularFont, Color.WHITE);
         addCell(empTable, "Designation:", boldFont, Color.LIGHT_GRAY);
@@ -138,4 +145,3 @@ public class PdfPayslipGenerator {
         return "INR " + amount.setScale(2, RoundingMode.HALF_UP).toString();
     }
 }
-
