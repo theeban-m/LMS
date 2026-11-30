@@ -1,0 +1,162 @@
+package com.lms.service;
+
+import com.lms.dto.CreateEmployeeRequest;
+import com.lms.dto.EmployeeResponse;
+import com.lms.dto.UpdateEmployeeRequest;
+import com.lms.entity.Department;
+import com.lms.entity.Designation;
+import com.lms.entity.Employee;
+import com.lms.entity.EmployeeStatus;
+import com.lms.exception.DuplicateResourceException;
+import com.lms.exception.ResourceNotFoundException;
+import com.lms.repository.EmployeeRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@Transactional
+public class EmployeeService {
+
+    private final EmployeeRepository employeeRepository;
+    private final DepartmentService departmentService;
+
+    public EmployeeService(EmployeeRepository employeeRepository, DepartmentService departmentService) {
+        this.employeeRepository = employeeRepository;
+        this.departmentService = departmentService;
+    }
+
+    public EmployeeResponse createEmployee(CreateEmployeeRequest request) {
+        if (employeeRepository.existsByEmployeeCodeIgnoreCase(request.getEmployeeCode())) {
+            throw new DuplicateResourceException("Employee with code '" + request.getEmployeeCode() + "' already exists");
+        }
+
+        if (employeeRepository.existsByEmailIgnoreCase(request.getEmail())) {
+            throw new DuplicateResourceException("Employee with email '" + request.getEmail() + "' already exists");
+        }
+
+        Department department = null;
+        if (request.getDepartmentId() != null) {
+            department = departmentService.getDepartmentEntityById(request.getDepartmentId());
+        }
+
+        Designation designation = null;
+        if (request.getDesignationId() != null) {
+            designation = departmentService.getDesignationEntityById(request.getDesignationId());
+        }
+
+        Employee employee = new Employee();
+        employee.setEmployeeCode(request.getEmployeeCode().trim().toUpperCase());
+        employee.setFirstName(request.getFirstName().trim());
+        employee.setLastName(request.getLastName().trim());
+        employee.setEmail(request.getEmail().trim().toLowerCase());
+        employee.setPhone(request.getPhone());
+        employee.setJoiningDate(request.getJoiningDate());
+        employee.setDepartment(department);
+        employee.setDesignation(designation);
+        employee.setStatus(EmployeeStatus.ACTIVE);
+
+        Employee saved = employeeRepository.save(employee);
+        return mapToResponse(saved);
+    }
+
+    public EmployeeResponse updateEmployee(Long id, UpdateEmployeeRequest request) {
+        Employee employee = getEmployeeEntityById(id);
+
+        String newEmail = request.getEmail().trim().toLowerCase();
+        if (!employee.getEmail().equalsIgnoreCase(newEmail) && employeeRepository.existsByEmailIgnoreCase(newEmail)) {
+            throw new DuplicateResourceException("Employee with email '" + newEmail + "' already exists");
+        }
+
+        Department department = null;
+        if (request.getDepartmentId() != null) {
+            department = departmentService.getDepartmentEntityById(request.getDepartmentId());
+        }
+
+        Designation designation = null;
+        if (request.getDesignationId() != null) {
+            designation = departmentService.getDesignationEntityById(request.getDesignationId());
+        }
+
+        employee.setFirstName(request.getFirstName().trim());
+        employee.setLastName(request.getLastName().trim());
+        employee.setEmail(newEmail);
+        employee.setPhone(request.getPhone());
+        employee.setJoiningDate(request.getJoiningDate());
+        employee.setDepartment(department);
+        employee.setDesignation(designation);
+
+        Employee updated = employeeRepository.save(employee);
+        return mapToResponse(updated);
+    }
+
+    @Transactional(readOnly = true)
+    public EmployeeResponse getEmployeeById(Long id) {
+        Employee employee = getEmployeeEntityById(id);
+        return mapToResponse(employee);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmployeeResponse> getAllEmployees(EmployeeStatus status) {
+        List<Employee> employees;
+        if (status != null) {
+            employees = employeeRepository.findByStatus(status);
+        } else {
+            employees = employeeRepository.findAll();
+        }
+
+        List<EmployeeResponse> responses = new ArrayList<>();
+        for (Employee emp : employees) {
+            responses.add(mapToResponse(emp));
+        }
+        return responses;
+    }
+
+    public EmployeeResponse updateEmployeeStatus(Long id, EmployeeStatus newStatus) {
+        Employee employee = getEmployeeEntityById(id);
+        employee.setStatus(newStatus);
+        Employee updated = employeeRepository.save(employee);
+        return mapToResponse(updated);
+    }
+
+    @Transactional(readOnly = true)
+    public Employee getEmployeeEntityById(Long id) {
+        Optional<Employee> optionalEmployee = employeeRepository.findById(id);
+        if (optionalEmployee.isEmpty()) {
+            throw new ResourceNotFoundException("Employee not found with id: " + id);
+        }
+        return optionalEmployee.get();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Employee> getActiveEmployees() {
+        return employeeRepository.findByStatus(EmployeeStatus.ACTIVE);
+    }
+
+    private EmployeeResponse mapToResponse(Employee emp) {
+        EmployeeResponse response = new EmployeeResponse();
+        response.setId(emp.getId());
+        response.setEmployeeCode(emp.getEmployeeCode());
+        response.setFirstName(emp.getFirstName());
+        response.setLastName(emp.getLastName());
+        response.setEmail(emp.getEmail());
+        response.setPhone(emp.getPhone());
+        response.setJoiningDate(emp.getJoiningDate());
+        response.setStatus(emp.getStatus());
+        response.setCreatedAt(emp.getCreatedAt());
+        response.setUpdatedAt(emp.getUpdatedAt());
+
+        if (emp.getDepartment() != null) {
+            response.setDepartmentId(emp.getDepartment().getId());
+            response.setDepartmentName(emp.getDepartment().getName());
+        }
+        if (emp.getDesignation() != null) {
+            response.setDesignationId(emp.getDesignation().getId());
+            response.setDesignationTitle(emp.getDesignation().getTitle());
+        }
+        return response;
+    }
+}
