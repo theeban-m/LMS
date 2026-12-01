@@ -55,5 +55,37 @@ public class DepartmentController {
         List<DesignationResponse> designations = departmentService.getDesignationsByDepartment(departmentId);
         return ResponseEntity.ok(ApiResponse.success("Designations retrieved successfully", designations));
     }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update department")
+    public ResponseEntity<ApiResponse<DepartmentResponse>> updateDepartment(
+            @PathVariable Long id,
+            @Valid @RequestBody CreateDepartmentRequest request) {
+        DepartmentResponse updated = departmentService.updateDepartment(id, request);
+        return ResponseEntity.ok(ApiResponse.success("Department updated successfully", updated));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete department")
+    public ResponseEntity<ApiResponse<Void>> deleteDepartment(@PathVariable Long id) {
+        departmentService.deleteDepartment(id);
+        return ResponseEntity.ok(ApiResponse.success("Department deleted successfully", null));
+    }
+
+    @PutMapping("/designations/{id}")
+    @Operation(summary = "Update designation")
+    public ResponseEntity<ApiResponse<DesignationResponse>> updateDesignation(
+            @PathVariable Long id,
+            @Valid @RequestBody CreateDesignationRequest request) {
+        DesignationResponse updated = departmentService.updateDesignation(id, request);
+        return ResponseEntity.ok(ApiResponse.success("Designation updated successfully", updated));
+    }
+
+    @DeleteMapping("/designations/{id}")
+    @Operation(summary = "Delete designation")
+    public ResponseEntity<ApiResponse<Void>> deleteDesignation(@PathVariable Long id) {
+        departmentService.deleteDesignation(id);
+        return ResponseEntity.ok(ApiResponse.success("Designation deleted successfully", null));
+    }
 }
 

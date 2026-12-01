@@ -84,5 +84,21 @@ public class LeaveController {
         LeaveRequestResponse rejected = leaveService.rejectLeave(id, request);
         return ResponseEntity.ok(ApiResponse.success("Leave rejected successfully", rejected));
     }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update a pending leave request")
+    public ResponseEntity<ApiResponse<LeaveRequestResponse>> updateLeave(
+            @PathVariable Long id,
+            @Valid @RequestBody ApplyLeaveRequest request) {
+        LeaveRequestResponse updated = leaveService.updateLeave(id, request);
+        return ResponseEntity.ok(ApiResponse.success("Leave request updated successfully", updated));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete/cancel a pending leave request")
+    public ResponseEntity<ApiResponse<Void>> deleteLeave(@PathVariable Long id) {
+        leaveService.deleteLeave(id);
+        return ResponseEntity.ok(ApiResponse.success("Leave request deleted successfully", null));
+    }
 }
 

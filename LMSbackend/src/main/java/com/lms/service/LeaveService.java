@@ -107,6 +107,54 @@ public class LeaveService {
         return mapToRequestResponse(saved);
     }
 
+    public LeaveRequestResponse updateLeave(Long id, ApplyLeaveRequest request) {
+        Optional<LeaveRequest> optionalLeave = leaveRequestRepository.findById(id);
+        if (optionalLeave.isEmpty()) {
+            throw new ResourceNotFoundException("Leave request not found with id: " + id);
+        }
+        LeaveRequest leave = optionalLeave.get();
+
+        if (leave.getStatus() != LeaveRequestStatus.PENDING) {
+            throw new BadRequestException("Only PENDING leave requests can be updated");
+        }
+        if (request.getStartDate().isAfter(request.getEndDate())) {
+            throw new BadRequestException("Leave start date cannot be after end date");
+        }
+
+        LeaveType leaveType = getLeaveTypeEntityById(request.getLeaveTypeId());
+        int totalDays = (int) ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1;
+        int requestYear = request.getStartDate().getYear();
+
+        if (Boolean.TRUE.equals(leaveType.getIsPaid())) {
+            LeaveBalance balance = getOrCreateLeaveBalance(leave.getEmployee(), leaveType, requestYear);
+            if (balance.getBalanceDays() < totalDays) {
+                throw new BadRequestException("Insufficient leave balance for " + leaveType.getName() +
+                        ". Available: " + balance.getBalanceDays() + " days, requested: " + totalDays + " days.");
+            }
+        }
+
+        leave.setLeaveType(leaveType);
+        leave.setStartDate(request.getStartDate());
+        leave.setEndDate(request.getEndDate());
+        leave.setTotalDays(totalDays);
+        leave.setReason(request.getReason());
+
+        LeaveRequest updated = leaveRequestRepository.save(leave);
+        return mapToRequestResponse(updated);
+    }
+
+    public void deleteLeave(Long id) {
+        Optional<LeaveRequest> optionalLeave = leaveRequestRepository.findById(id);
+        if (optionalLeave.isEmpty()) {
+            throw new ResourceNotFoundException("Leave request not found with id: " + id);
+        }
+        LeaveRequest leave = optionalLeave.get();
+        if (leave.getStatus() != LeaveRequestStatus.PENDING) {
+            throw new BadRequestException("Only PENDING leave requests can be cancelled/deleted");
+        }
+        leaveRequestRepository.delete(leave);
+    }
+
     public LeaveRequestResponse approveLeave(Long id) {
         Optional<LeaveRequest> optionalLeave = leaveRequestRepository.findById(id);
         if (optionalLeave.isEmpty()) {
