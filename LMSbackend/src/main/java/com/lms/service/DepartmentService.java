@@ -100,6 +100,26 @@ public class DepartmentService {
         return optionalDesignation.get();
     }
 
+    public DepartmentResponse updateDepartment(Long id, CreateDepartmentRequest request) {
+        Department department = getDepartmentEntityById(id);
+
+        if (!department.getName().equalsIgnoreCase(request.getName()) &&
+                departmentRepository.existsByNameIgnoreCase(request.getName())) {
+            throw new DuplicateResourceException("Department with name '" + request.getName() + "' already exists");
+        }
+        if (!department.getCode().equalsIgnoreCase(request.getCode()) &&
+                departmentRepository.existsByCodeIgnoreCase(request.getCode())) {
+            throw new DuplicateResourceException("Department with code '" + request.getCode() + "' already exists");
+        }
+
+        department.setName(request.getName().trim());
+        department.setCode(request.getCode().trim().toUpperCase());
+        department.setDescription(request.getDescription());
+
+        Department updated = departmentRepository.save(department);
+        return mapToDepartmentResponse(updated);
+    }
+
     private DepartmentResponse mapToDepartmentResponse(Department dept) {
         DepartmentResponse response = new DepartmentResponse();
         response.setId(dept.getId());
@@ -110,6 +130,27 @@ public class DepartmentService {
         response.setCreatedAt(dept.getCreatedAt());
         return response;
     }
+
+    public void deleteDepartment(Long id) {
+        Department department = getDepartmentEntityById(id);
+        departmentRepository.delete(department);
+    }
+
+
+    public DesignationResponse updateDesignation(Long id, CreateDesignationRequest request) {
+        Designation designation = getDesignationEntityById(id);
+        designation.setTitle(request.getTitle().trim());
+        Designation updated = designationRepository.save(designation);
+        return mapToDesignationResponse(updated);
+    }
+
+    public void deleteDesignation(Long id) {
+        Designation designation = getDesignationEntityById(id);
+        designationRepository.delete(designation);
+    }
+
+
+
 
     private DesignationResponse mapToDesignationResponse(Designation desig) {
         DesignationResponse response = new DesignationResponse();
