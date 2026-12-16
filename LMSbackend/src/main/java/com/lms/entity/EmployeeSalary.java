@@ -20,9 +20,8 @@ public class EmployeeSalary extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "employee_id", nullable = false)
-    private Employee employee;
+    @Column(name = "name", length = 100)
+    private String name;
 
     @Column(name = "basic_salary", nullable = false, precision = 12, scale = 2)
     private BigDecimal basicSalary;
@@ -36,7 +35,7 @@ public class EmployeeSalary extends BaseEntity {
     @Column(name = "deductions", nullable = false, precision = 12, scale = 2)
     private BigDecimal deductions;
 
-    @Column(name = "effective_from", nullable = false)
+    @Column(name = "effective_from")
     private LocalDate effectiveFrom;
 
     @Column(name = "effective_to")

@@ -42,5 +42,6 @@ public class CreateEmployeeRequest {
 
     private Long departmentId;
     private Long designationId;
+    private Long salaryId;
 }
 

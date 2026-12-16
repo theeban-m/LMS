@@ -82,12 +82,10 @@ public class PayrollService {
         List<PayrollDetailResponse> detailResponses = new ArrayList<>();
 
         for (Employee employee : activeEmployees) {
-            Optional<EmployeeSalary> salaryOpt = salaryService.getActiveSalaryEntity(employee.getId());
-            if (salaryOpt.isEmpty()) {
+            EmployeeSalary salary = employee.getSalary();
+            if (salary == null || !Boolean.TRUE.equals(salary.getIsActive())) {
                 continue;
             }
-
-            EmployeeSalary salary = salaryOpt.get();
 
             BigDecimal basicSalary = salary.getBasicSalary();
             BigDecimal hra = salary.getHra();

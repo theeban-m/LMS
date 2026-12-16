@@ -3,7 +3,7 @@ import { lmsApi } from '../api/lmsApi'
 import { PlusIcon } from '../components/Icons'
 import Modal from '../components/Modal'
 import StatusBadge from '../components/StatusBadge'
-import { formatDate } from '../utils/format'
+import { formatCurrency, formatDate } from '../utils/format'
 
 const EMPTY_FORM = {
   employeeCode: '',
@@ -14,12 +14,14 @@ const EMPTY_FORM = {
   joiningDate: '',
   departmentId: '',
   designationId: '',
+  salaryId: '',
 }
 
 export default function EmployeesPage({ notify }) {
   const [employees, setEmployees] = useState([])
   const [departments, setDepartments] = useState([])
   const [designations, setDesignations] = useState([])
+  const [salaries, setSalaries] = useState([])
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
@@ -31,18 +33,43 @@ export default function EmployeesPage({ notify }) {
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
 
+  const loadDropdownOptions = useCallback(async () => {
+    const [deptRes, salRes] = await Promise.allSettled([
+      lmsApi.getDepartments(),
+      lmsApi.getSalaries(),
+    ])
+    if (deptRes.status === 'fulfilled') {
+      setDepartments(deptRes.value || [])
+    } else {
+      notify(deptRes.reason?.message || 'Failed to load departments', 'error')
+    }
+    if (salRes.status === 'fulfilled') {
+      setSalaries(salRes.value || [])
+    } else {
+      notify(salRes.reason?.message || 'Failed to load salary structures', 'error')
+    }
+  }, [notify])
+
   const loadEmployees = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
-      const [empList, deptList] = await Promise.all([
+      const [empRes, deptRes, salRes] = await Promise.allSettled([
         lmsApi.getEmployees(statusFilter || undefined),
         lmsApi.getDepartments(),
+        lmsApi.getSalaries(),
       ])
-      setEmployees(empList || [])
-      setDepartments(deptList || [])
-    } catch (err) {
-      setError(err.message)
+      if (empRes.status === 'fulfilled') {
+        setEmployees(empRes.value || [])
+      } else {
+        setError(empRes.reason?.message || 'Failed to load employees')
+      }
+      if (deptRes.status === 'fulfilled') {
+        setDepartments(deptRes.value || [])
+      }
+      if (salRes.status === 'fulfilled') {
+        setSalaries(salRes.value || [])
+      }
     } finally {
       setLoading(false)
     }
@@ -50,15 +77,25 @@ export default function EmployeesPage({ notify }) {
 
   useEffect(() => {
     let active = true
-    Promise.all([lmsApi.getEmployees(statusFilter || undefined), lmsApi.getDepartments()])
-      .then(([empList, deptList]) => {
+    Promise.allSettled([
+      lmsApi.getEmployees(statusFilter || undefined),
+      lmsApi.getDepartments(),
+      lmsApi.getSalaries(),
+    ])
+      .then(([empRes, deptRes, salRes]) => {
         if (!active) return
-        setEmployees(empList || [])
-        setDepartments(deptList || [])
-        setError('')
-      })
-      .catch((err) => {
-        if (active) setError(err.message)
+        if (empRes.status === 'fulfilled') {
+          setEmployees(empRes.value || [])
+          setError('')
+        } else {
+          setError(empRes.reason?.message || 'Failed to load employees')
+        }
+        if (deptRes.status === 'fulfilled') {
+          setDepartments(deptRes.value || [])
+        }
+        if (salRes.status === 'fulfilled') {
+          setSalaries(salRes.value || [])
+        }
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -68,18 +105,22 @@ export default function EmployeesPage({ notify }) {
     }
   }, [statusFilter])
 
-  const loadDesignations = useCallback(async (deptId) => {
-    if (!deptId) {
-      setDesignations([])
-      return
-    }
-    try {
-      const list = await lmsApi.getDesignations(deptId)
-      setDesignations(list || [])
-    } catch {
-      setDesignations([])
-    }
-  }, [])
+  const loadDesignations = useCallback(
+    async (deptId) => {
+      if (!deptId) {
+        setDesignations([])
+        return
+      }
+      try {
+        const list = await lmsApi.getDesignations(deptId)
+        setDesignations(list || [])
+      } catch (err) {
+        setDesignations([])
+        notify(err.message, 'error')
+      }
+    },
+    [notify],
+  )
 
   const openCreate = () => {
     setEditing(null)
@@ -87,6 +128,7 @@ export default function EmployeesPage({ notify }) {
     setDesignations([])
     setFormError('')
     setModalOpen(true)
+    loadDropdownOptions()
   }
 
   const openEdit = (emp) => {
@@ -100,8 +142,10 @@ export default function EmployeesPage({ notify }) {
       joiningDate: emp.joiningDate || '',
       departmentId: emp.departmentId ? String(emp.departmentId) : '',
       designationId: emp.designationId ? String(emp.designationId) : '',
+      salaryId: emp.salaryId ? String(emp.salaryId) : '',
     })
     setFormError('')
+    loadDropdownOptions()
     if (emp.departmentId) {
       loadDesignations(emp.departmentId)
     } else {
@@ -128,6 +172,7 @@ export default function EmployeesPage({ notify }) {
         joiningDate: form.joiningDate,
         departmentId: form.departmentId ? Number(form.departmentId) : null,
         designationId: form.designationId ? Number(form.designationId) : null,
+        salaryId: form.salaryId ? Number(form.salaryId) : null,
       }
       if (editing) {
         await lmsApi.updateEmployee(editing.id, payload)
@@ -216,6 +261,7 @@ export default function EmployeesPage({ notify }) {
                   <th>Code</th>
                   <th>Employee</th>
                   <th>Department & Role</th>
+                  <th>Salary</th>
                   <th>Joining Date</th>
                   <th>Status</th>
                   <th className="text-right">Actions</th>
@@ -239,6 +285,16 @@ export default function EmployeesPage({ notify }) {
                     <td>
                       <div>{emp.departmentName || '—'}</div>
                       <div className="text-muted">{emp.designationTitle || '—'}</div>
+                    </td>
+                    <td>
+                      {emp.salaryId ? (
+                        <>
+                          <div>{emp.salaryName || `Salary #${emp.salaryId}`}</div>
+                          <div className="text-muted">Net {formatCurrency(emp.netSalary)}</div>
+                        </>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td>{formatDate(emp.joiningDate)}</td>
                     <td>
@@ -394,6 +450,24 @@ export default function EmployeesPage({ notify }) {
                     {des.title}
                   </option>
                 ))}
+              </select>
+            </div>
+            <div className="form-field">
+              <label className="form-label">Salary</label>
+              <select
+                className="select"
+                value={form.salaryId}
+                onChange={(e) => setForm({ ...form, salaryId: e.target.value })}
+              >
+                <option value="">Select salary structure</option>
+                {salaries
+                  .filter((s) => s.isActive !== false || String(s.id) === form.salaryId)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} — Net {formatCurrency(s.netSalary)}
+                      {s.isActive === false ? ' (Inactive)' : ''}
+                    </option>
+                  ))}
               </select>
             </div>
           </form>

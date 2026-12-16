@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { lmsApi } from '../api/lmsApi'
 import { DownloadIcon, PlusIcon } from '../components/Icons'
 import Modal from '../components/Modal'
+import PayslipModal from '../components/PayslipModal'
 import StatusBadge from '../components/StatusBadge'
 import { formatCurrency, formatDateTime, formatMonthYear } from '../utils/format'
 
@@ -378,18 +379,34 @@ export default function PayrollPage({ notify }) {
               <div className="alert alert-error form-field full">{processError}</div>
             )}
             <div className="form-field">
-              <label className="form-label">Month (1–12) *</label>
-              <input
-                type="number"
-                min="1"
-                max="12"
+              <label className="form-label">Month *</label>
+              <select
                 className="input"
                 required
                 value={processForm.payrollMonth}
                 onChange={(e) =>
                   setProcessForm({ ...processForm, payrollMonth: e.target.value })
                 }
-              />
+              >
+                {[
+                  'January',
+                  'February',
+                  'March',
+                  'April',
+                  'May',
+                  'June',
+                  'July',
+                  'August',
+                  'September',
+                  'October',
+                  'November',
+                  'December',
+                ].map((name, idx) => (
+                  <option key={name} value={String(idx + 1)}>
+                    {name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="form-field">
               <label className="form-label">Year *</label>
@@ -548,90 +565,11 @@ export default function PayrollPage({ notify }) {
         </Modal>
       )}
 
-      {selectedPayslip && (
-        <Modal
-          title={`Payslip ${selectedPayslip.payslipNumber}`}
-          onClose={() => setSelectedPayslip(null)}
-          footer={
-            <>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() =>
-                  handleDownloadPdf(selectedPayslip.id, selectedPayslip.payslipNumber)
-                }
-              >
-                <DownloadIcon size={15} />
-                Download PDF
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setSelectedPayslip(null)}
-              >
-                Close
-              </button>
-            </>
-          }
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div>
-              <strong>{selectedPayslip.employeeName}</strong> ({selectedPayslip.employeeCode})
-              <div className="text-muted">
-                {selectedPayslip.departmentName || '—'} ·{' '}
-                {selectedPayslip.designationTitle || '—'}
-              </div>
-              <div className="text-muted">
-                Period: {formatMonthYear(selectedPayslip.payrollMonth, selectedPayslip.payrollYear)}
-              </div>
-            </div>
-            <table>
-              <tbody>
-                <tr>
-                  <td>Basic Salary</td>
-                  <td className="text-right">{formatCurrency(selectedPayslip.basicSalary)}</td>
-                </tr>
-                <tr>
-                  <td>HRA</td>
-                  <td className="text-right">{formatCurrency(selectedPayslip.hra)}</td>
-                </tr>
-                <tr>
-                  <td>Allowances</td>
-                  <td className="text-right">{formatCurrency(selectedPayslip.allowances)}</td>
-                </tr>
-                <tr>
-                  <td>
-                    <strong>Gross Salary</strong>
-                  </td>
-                  <td className="text-right">
-                    <strong>{formatCurrency(selectedPayslip.grossSalary)}</strong>
-                  </td>
-                </tr>
-                <tr>
-                  <td>Unpaid Leave ({selectedPayslip.unpaidLeaveDays} days)</td>
-                  <td className="text-right">
-                    -{formatCurrency(selectedPayslip.unpaidLeaveDeduction)}
-                  </td>
-                </tr>
-                <tr>
-                  <td>Standard Deductions</td>
-                  <td className="text-right">
-                    -{formatCurrency(selectedPayslip.standardDeductions)}
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <strong>Net Salary</strong>
-                  </td>
-                  <td className="text-right" style={{ color: 'var(--success)' }}>
-                    <strong>{formatCurrency(selectedPayslip.netSalary)}</strong>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </Modal>
-      )}
+      <PayslipModal
+        payslip={selectedPayslip}
+        onClose={() => setSelectedPayslip(null)}
+        onDownloadPdf={handleDownloadPdf}
+      />
     </>
   )
 }

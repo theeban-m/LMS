@@ -1,14 +1,15 @@
 package com.lms.dto;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 @Data
 @Builder
@@ -16,8 +17,9 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class AssignSalaryRequest {
 
-    @NotNull(message = "Employee ID is required")
-    private Long employeeId;
+    @NotBlank(message = "Salary structure name is required")
+    @Size(max = 100, message = "Salary structure name must not exceed 100 characters")
+    private String name;
 
     @NotNull(message = "Basic salary is required")
     @DecimalMin(value = "0.0", message = "Basic salary must be greater than or equal to 0")
@@ -35,7 +37,6 @@ public class AssignSalaryRequest {
     @DecimalMin(value = "0.0", message = "Deductions must be greater than or equal to 0")
     private BigDecimal deductions;
 
-    @NotNull(message = "Effective from date is required")
-    private LocalDate effectiveFrom;
+    private Boolean isActive;
 }
 

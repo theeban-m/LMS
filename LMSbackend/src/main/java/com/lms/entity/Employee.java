@@ -49,5 +49,9 @@ public class Employee extends BaseEntity {
     @Column(nullable = false, length = 20)
     @Builder.Default
     private EmployeeStatus status = EmployeeStatus.ACTIVE;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "salary_id")
+    private EmployeeSalary salary;
 }
 
