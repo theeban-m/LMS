@@ -76,11 +76,16 @@ export const lmsApi = {
   updateLeave: (id, data) => request(`/leaves/${id}`, { method: 'PUT', body: data }),
   deleteLeave: (id) => request(`/leaves/${id}`, { method: 'DELETE' }),
 
-  // Salaries
-  assignSalary: (data) => request('/salaries', { method: 'POST', body: data }),
-  getActiveSalary: (employeeId) => request(`/salaries/${employeeId}`),
-  getSalaryHistory: (employeeId) => request(`/salaries/${employeeId}/history`),
+  // Salaries (Master)
+  getSalaries: (activeOnly) => {
+    const query = activeOnly ? '?activeOnly=true' : ''
+    return request(`/salaries${query}`)
+  },
+  getSalaryById: (id) => request(`/salaries/${id}`),
+  createSalary: (data) => request('/salaries', { method: 'POST', body: data }),
   updateSalary: (id, data) => request(`/salaries/${id}`, { method: 'PUT', body: data }),
+  deleteSalary: (id) => request(`/salaries/${id}`, { method: 'DELETE' }),
+  getActiveSalary: (employeeId) => request(`/salaries/employee/${employeeId}`),
 
   // Payroll
   getPayrollRuns: () => request('/payroll'),

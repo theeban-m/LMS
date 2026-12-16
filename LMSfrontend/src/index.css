@@ -870,3 +870,302 @@ tbody tr:hover {
     padding: 16px;
   }
 }
+
+/* Payslip Sheet (Blue-only theme) */
+.payslip-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #0f172a;
+}
+
+.payslip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #2563eb;
+  flex-wrap: wrap;
+}
+
+.payslip-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.payslip-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.payslip-brand-name {
+  font-size: 20px;
+  font-weight: 800;
+  color: #1e3a8a;
+  line-height: 1.1;
+}
+
+.payslip-brand-tagline {
+  font-size: 11px;
+  color: #475569;
+}
+
+.payslip-company {
+  padding-left: 10px;
+  border-left: 1px solid #bfdbfe;
+}
+
+.payslip-company-name {
+  font-weight: 700;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.payslip-company-addr {
+  font-size: 12px;
+  color: #475569;
+}
+
+.payslip-period-badge {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 8px 16px;
+  text-align: center;
+}
+
+.payslip-period-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1e3a8a;
+}
+
+.payslip-period-sub {
+  font-size: 12px;
+  color: #475569;
+}
+
+.payslip-emp-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.payslip-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #dbeafe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.payslip-emp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+
+.payslip-emp-col-right {
+  padding-left: 16px;
+  border-left: 1px solid #e2e8f0;
+}
+
+.payslip-emp-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 2px;
+}
+
+.payslip-kv {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 6px;
+  color: #475569;
+}
+
+.payslip-kv strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.payslip-tables-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.payslip-table-box {
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.payslip-table-box table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.payslip-table-box thead th {
+  background: #1e3a8a;
+  color: #ffffff;
+  font-weight: 700;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.payslip-table-box thead th.text-right {
+  text-align: right;
+}
+
+.payslip-table-box tbody td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #eff6ff;
+}
+
+.payslip-table-box tfoot td {
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-weight: 700;
+  padding: 9px 12px;
+  border-top: 1px solid #bfdbfe;
+}
+
+.payslip-net-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #1e3a8a;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 12px 18px;
+}
+
+.payslip-net-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.payslip-net-right {
+  text-align: right;
+}
+
+.payslip-net-amount {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.payslip-net-words {
+  font-size: 11.5px;
+  color: #dbeafe;
+}
+
+.payslip-info-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.payslip-info-item {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-right: 1px solid #e2e8f0;
+  font-size: 12px;
+}
+
+.payslip-info-item:last-child {
+  border-right: none;
+}
+
+.payslip-info-item span {
+  color: #64748b;
+}
+
+.payslip-info-item strong {
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.payslip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+
+.payslip-notes {
+  font-size: 12px;
+  color: #475569;
+}
+
+.payslip-notes strong {
+  color: #1e3a8a;
+}
+
+.payslip-notes ul {
+  margin: 4px 0 0 16px;
+  padding: 0;
+}
+
+.payslip-signoff {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.payslip-signoff-script {
+  font-size: 16px;
+  font-weight: 700;
+  font-style: italic;
+  color: #2563eb;
+}
+
+.payslip-signoff-team {
+  font-size: 11.5px;
+  color: #475569;
+}
+
+@media (max-width: 720px) {
+  .payslip-emp-card,
+  .payslip-tables-grid,
+  .payslip-info-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .payslip-emp-col-right {
+    padding-left: 0;
+    border-left: none;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 10px;
+  }
+
+  .payslip-info-item {
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .payslip-info-item:last-child {
+    border-bottom: none;
+  }
+}

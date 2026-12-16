@@ -79,10 +79,18 @@ public class PayslipService {
         response.setEmployeeId(p.getEmployee().getId());
         response.setEmployeeCode(p.getEmployee().getEmployeeCode());
         response.setEmployeeName(p.getEmployee().getFirstName() + " " + p.getEmployee().getLastName());
+        response.setEmail(p.getEmployee().getEmail());
+        response.setPhone(p.getEmployee().getPhone());
+        response.setJoiningDate(p.getEmployee().getJoiningDate());
         response.setDepartmentName(deptName);
         response.setDesignationTitle(desigTitle);
         response.setPayrollMonth(d.getPayrollRun().getPayrollMonth());
         response.setPayrollYear(d.getPayrollRun().getPayrollYear());
+        response.setPayDate(
+                d.getPayrollRun().getApprovedAt() != null
+                        ? d.getPayrollRun().getApprovedAt().toLocalDate()
+                        : p.getGeneratedAt().toLocalDate()
+        );
         response.setBasicSalary(d.getBasicSalary());
         response.setHra(d.getHra());
         response.setAllowances(d.getAllowances());

@@ -6,13 +6,16 @@ import com.lms.dto.UpdateEmployeeRequest;
 import com.lms.entity.Department;
 import com.lms.entity.Designation;
 import com.lms.entity.Employee;
+import com.lms.entity.EmployeeSalary;
 import com.lms.entity.EmployeeStatus;
 import com.lms.exception.DuplicateResourceException;
 import com.lms.exception.ResourceNotFoundException;
 import com.lms.repository.EmployeeRepository;
+import com.lms.repository.EmployeeSalaryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,10 +26,14 @@ public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final DepartmentService departmentService;
+    private final EmployeeSalaryRepository employeeSalaryRepository;
 
-    public EmployeeService(EmployeeRepository employeeRepository, DepartmentService departmentService) {
+    public EmployeeService(EmployeeRepository employeeRepository,
+                           DepartmentService departmentService,
+                           EmployeeSalaryRepository employeeSalaryRepository) {
         this.employeeRepository = employeeRepository;
         this.departmentService = departmentService;
+        this.employeeSalaryRepository = employeeSalaryRepository;
     }
 
     public EmployeeResponse createEmployee(CreateEmployeeRequest request) {
@@ -48,6 +55,12 @@ public class EmployeeService {
             designation = departmentService.getDesignationEntityById(request.getDesignationId());
         }
 
+        EmployeeSalary salary = null;
+        if (request.getSalaryId() != null) {
+            salary = employeeSalaryRepository.findById(request.getSalaryId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Salary structure not found with id: " + request.getSalaryId()));
+        }
+
         Employee employee = new Employee();
         employee.setEmployeeCode(request.getEmployeeCode().trim().toUpperCase());
         employee.setFirstName(request.getFirstName().trim());
@@ -58,6 +71,7 @@ public class EmployeeService {
         employee.setDepartment(department);
         employee.setDesignation(designation);
         employee.setStatus(EmployeeStatus.ACTIVE);
+        employee.setSalary(salary);
 
         Employee saved = employeeRepository.save(employee);
         return mapToResponse(saved);
@@ -81,6 +95,12 @@ public class EmployeeService {
             designation = departmentService.getDesignationEntityById(request.getDesignationId());
         }
 
+        EmployeeSalary salary = null;
+        if (request.getSalaryId() != null) {
+            salary = employeeSalaryRepository.findById(request.getSalaryId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Salary structure not found with id: " + request.getSalaryId()));
+        }
+
         employee.setFirstName(request.getFirstName().trim());
         employee.setLastName(request.getLastName().trim());
         employee.setEmail(newEmail);
@@ -88,6 +108,7 @@ public class EmployeeService {
         employee.setJoiningDate(request.getJoiningDate());
         employee.setDepartment(department);
         employee.setDesignation(designation);
+        employee.setSalary(salary);
 
         Employee updated = employeeRepository.save(employee);
         return mapToResponse(updated);
@@ -148,6 +169,16 @@ public class EmployeeService {
         response.setStatus(emp.getStatus());
         response.setCreatedAt(emp.getCreatedAt());
         response.setUpdatedAt(emp.getUpdatedAt());
+
+        if (emp.getSalary() != null) {
+            EmployeeSalary sal = emp.getSalary();
+            BigDecimal gross = sal.getBasicSalary().add(sal.getHra()).add(sal.getAllowances());
+            BigDecimal net = gross.subtract(sal.getDeductions());
+            response.setSalaryId(sal.getId());
+            response.setSalaryName(sal.getName());
+            response.setBasicSalary(sal.getBasicSalary());
+            response.setNetSalary(net);
+        }
 
         if (emp.getDepartment() != null) {
             response.setDepartmentId(emp.getDepartment().getId());

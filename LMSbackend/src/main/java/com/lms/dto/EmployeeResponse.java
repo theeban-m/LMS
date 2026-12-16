@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -27,6 +28,10 @@ public class EmployeeResponse {
     private Long designationId;
     private String designationTitle;
     private EmployeeStatus status;
+    private Long salaryId;
+    private String salaryName;
+    private BigDecimal basicSalary;
+    private BigDecimal netSalary;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

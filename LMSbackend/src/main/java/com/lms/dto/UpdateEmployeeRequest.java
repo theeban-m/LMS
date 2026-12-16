@@ -38,5 +38,6 @@ public class UpdateEmployeeRequest {
 
     private Long departmentId;
     private Long designationId;
+    private Long salaryId;
 }
 

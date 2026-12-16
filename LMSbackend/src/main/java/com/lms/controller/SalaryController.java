@@ -16,7 +16,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/salaries")
-@Tag(name = "Salary Management", description = "APIs for salary structure assignment and revisions")
+@Tag(name = "Salary Management", description = "APIs for master salary structures")
 public class SalaryController {
 
     private final SalaryService salaryService;
@@ -26,33 +26,47 @@ public class SalaryController {
     }
 
     @PostMapping
-    @Operation(summary = "Assign or revise salary for an employee")
-    public ResponseEntity<ApiResponse<SalaryResponse>> assignSalary(@Valid @RequestBody AssignSalaryRequest request) {
-        SalaryResponse response = salaryService.assignSalary(request);
-        return new ResponseEntity<>(ApiResponse.success("Salary assigned successfully", response), HttpStatus.CREATED);
+    @Operation(summary = "Create a new master salary structure")
+    public ResponseEntity<ApiResponse<SalaryResponse>> createSalary(@Valid @RequestBody AssignSalaryRequest request) {
+        SalaryResponse response = salaryService.createSalary(request);
+        return new ResponseEntity<>(ApiResponse.success("Salary structure created successfully", response), HttpStatus.CREATED);
     }
 
-    @GetMapping("/{employeeId}")
-    @Operation(summary = "Get active salary for an employee")
-    public ResponseEntity<ApiResponse<SalaryResponse>> getActiveSalary(@PathVariable Long employeeId) {
-        SalaryResponse response = salaryService.getActiveSalaryByEmployeeId(employeeId);
-        return ResponseEntity.ok(ApiResponse.success("Active salary retrieved successfully", response));
+    @GetMapping
+    @Operation(summary = "Get all master salary structures")
+    public ResponseEntity<ApiResponse<List<SalaryResponse>>> getAllSalaries(
+            @RequestParam(required = false) Boolean activeOnly) {
+        List<SalaryResponse> salaries = salaryService.getAllSalaries(activeOnly);
+        return ResponseEntity.ok(ApiResponse.success("Salary structures retrieved successfully", salaries));
     }
 
-    @GetMapping("/{employeeId}/history")
-    @Operation(summary = "Get full salary revision history for an employee")
-    public ResponseEntity<ApiResponse<List<SalaryResponse>>> getSalaryHistory(@PathVariable Long employeeId) {
-        List<SalaryResponse> history = salaryService.getSalaryHistoryByEmployeeId(employeeId);
-        return ResponseEntity.ok(ApiResponse.success("Salary history retrieved successfully", history));
+    @GetMapping("/{id}")
+    @Operation(summary = "Get master salary structure by ID")
+    public ResponseEntity<ApiResponse<SalaryResponse>> getSalaryById(@PathVariable Long id) {
+        SalaryResponse response = salaryService.getSalaryById(id);
+        return ResponseEntity.ok(ApiResponse.success("Salary structure retrieved successfully", response));
+    }
+
+    @GetMapping("/employee/{employeeId}")
+    @Operation(summary = "Get salary structure mapped to an employee")
+    public ResponseEntity<ApiResponse<SalaryResponse>> getSalaryByEmployeeId(@PathVariable Long employeeId) {
+        SalaryResponse response = salaryService.getSalaryByEmployeeId(employeeId);
+        return ResponseEntity.ok(ApiResponse.success("Employee salary retrieved successfully", response));
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update an existing salary structure record")
+    @Operation(summary = "Update an existing master salary structure")
     public ResponseEntity<ApiResponse<SalaryResponse>> updateSalary(
             @PathVariable Long id,
             @Valid @RequestBody UpdateSalaryRequest request) {
         SalaryResponse updated = salaryService.updateSalary(id, request);
-        return ResponseEntity.ok(ApiResponse.success("Salary updated successfully", updated));
+        return ResponseEntity.ok(ApiResponse.success("Salary structure updated successfully", updated));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a master salary structure")
+    public ResponseEntity<ApiResponse<Void>> deleteSalary(@PathVariable Long id) {
+        salaryService.deleteSalary(id);
+        return ResponseEntity.ok(ApiResponse.success("Salary structure deleted successfully", null));
     }
 }
-
