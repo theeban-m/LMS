@@ -15,9 +15,10 @@ const EMPTY_FORM = {
   departmentId: '',
   designationId: '',
   salaryId: '',
+  role: 'EMPLOYEE',
 }
 
-export default function EmployeesPage({ notify }) {
+export default function EmployeesPage({ notify, organizationId }) {
   const [employees, setEmployees] = useState([])
   const [departments, setDepartments] = useState([])
   const [designations, setDesignations] = useState([])
@@ -143,6 +144,7 @@ export default function EmployeesPage({ notify }) {
       departmentId: emp.departmentId ? String(emp.departmentId) : '',
       designationId: emp.designationId ? String(emp.designationId) : '',
       salaryId: emp.salaryId ? String(emp.salaryId) : '',
+      role: emp.role || 'EMPLOYEE',
     })
     setFormError('')
     loadDropdownOptions()
@@ -173,6 +175,8 @@ export default function EmployeesPage({ notify }) {
         departmentId: form.departmentId ? Number(form.departmentId) : null,
         designationId: form.designationId ? Number(form.designationId) : null,
         salaryId: form.salaryId ? Number(form.salaryId) : null,
+        role: form.role || 'EMPLOYEE',
+        ...(organizationId ? { organizationId: Number(organizationId) } : {}),
       }
       if (editing) {
         await lmsApi.updateEmployee(editing.id, payload)
@@ -262,6 +266,7 @@ export default function EmployeesPage({ notify }) {
                   <th>Employee</th>
                   <th>Department & Role</th>
                   <th>Salary</th>
+                  <th>Access Role</th>
                   <th>Joining Date</th>
                   <th>Status</th>
                   <th className="text-right">Actions</th>
@@ -295,6 +300,12 @@ export default function EmployeesPage({ notify }) {
                       ) : (
                         '—'
                       )}
+                    </td>
+                    <td>
+                      <StatusBadge
+                        status={emp.role === 'SUPER_ADMIN' ? 'PROCESSED' : 'ACTIVE'}
+                        label={emp.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Employee'}
+                      />
                     </td>
                     <td>{formatDate(emp.joiningDate)}</td>
                     <td>
@@ -468,6 +479,17 @@ export default function EmployeesPage({ notify }) {
                       {s.isActive === false ? ' (Inactive)' : ''}
                     </option>
                   ))}
+              </select>
+            </div>
+            <div className="form-field">
+              <label className="form-label">Role *</label>
+              <select
+                className="select"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+              >
+                <option value="EMPLOYEE">Employee</option>
+                <option value="SUPER_ADMIN">Super Admin</option>
               </select>
             </div>
           </form>

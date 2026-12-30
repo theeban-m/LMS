@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { lmsApi } from './api/lmsApi'
+import { lmsApi, setUnauthorizedHandler } from './api/lmsApi'
 import {
   BuildingIcon,
   CalendarIcon,
@@ -18,10 +18,10 @@ import EmployeeLeavesPage from './pages/EmployeeLeavesPage'
 import EmployeesPage from './pages/EmployeesPage'
 import LeavesPage from './pages/LeavesPage'
 import LoginPage from './pages/LoginPage'
+import OrganizationSetupPage from './pages/OrganizationSetupPage'
+import OrganizationsPage from './pages/OrganizationsPage'
 import PayrollPage from './pages/PayrollPage'
 import SalariesPage from './pages/SalariesPage'
-
-const SESSION_KEY = 'workpulse_sample_session'
 
 const SUPER_ADMIN_NAV = [
   {
@@ -33,13 +33,19 @@ const SUPER_ADMIN_NAV = [
   {
     id: 'employees',
     label: 'Employees',
-    subtitle: 'Manage employee profiles, departments, and status',
+    subtitle: 'Manage employee profiles, roles, departments, and status',
     Icon: UsersIcon,
   },
   {
     id: 'departments',
     label: 'Departments',
     subtitle: 'Organize departments and job designations',
+    Icon: BuildingIcon,
+  },
+  {
+    id: 'organizations',
+    label: 'Organizations',
+    subtitle: 'View and create organizations',
     Icon: BuildingIcon,
   },
   {
@@ -72,7 +78,7 @@ const EMPLOYEE_NAV = [
   {
     id: 'my-leaves',
     label: 'My Leaves',
-    subtitle: 'Apply for leave and track approval status',
+    subtitle: 'Add leave requests, view balances, and track approval status',
     Icon: CalendarIcon,
   },
   {
@@ -83,17 +89,9 @@ const EMPLOYEE_NAV = [
   },
 ]
 
-function loadSavedSession() {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
-
 export default function App() {
-  const [session, setSession] = useState(loadSavedSession)
+  const [authUser, setAuthUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
   const [employees, setEmployees] = useState([])
   const [activePage, setActivePage] = useState('dashboard')
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -107,63 +105,103 @@ export default function App() {
     }, 3500)
   }, [])
 
-  const refreshEmployees = useCallback(() => {
-    return lmsApi
-      .getEmployees()
-      .then((list) => {
+  const loadAuth = useCallback(async () => {
+    try {
+      const me = await lmsApi.getCurrentUser()
+      setAuthUser(me)
+      if (me?.authenticated && !me?.needsOrganization) {
+        const list = await lmsApi.getEmployees().catch(() => [])
         setEmployees(list || [])
-        return list || []
-      })
-      .catch(() => [])
+      }
+    } catch {
+      setAuthUser({ authenticated: false })
+    } finally {
+      setAuthLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setAuthUser({ authenticated: false })
+      setEmployees([])
+    })
+    return () => setUnauthorizedHandler(null)
   }, [])
 
   useEffect(() => {
     let active = true
     lmsApi
-      .getEmployees()
-      .then((list) => {
-        if (active) setEmployees(list || [])
+      .getCurrentUser()
+      .then(async (me) => {
+        if (!active) return
+        setAuthUser(me)
+        if (me?.authenticated && !me?.needsOrganization) {
+          const list = await lmsApi.getEmployees().catch(() => [])
+          if (active) setEmployees(list || [])
+        }
       })
       .catch(() => {
-        // Handled per-page when backend is unreachable
+        if (active) setAuthUser({ authenticated: false })
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false)
       })
     return () => {
       active = false
     }
-  }, [session?.role, session?.employeeId])
+  }, [])
 
-  const handleLogin = (nextSession) => {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
-    setSession(nextSession)
+  const handleLogout = async () => {
+    try {
+      await lmsApi.logout()
+    } catch {
+      // Ignore logout network errors and reset UI
+    }
+    setAuthUser({ authenticated: false })
+    setEmployees([])
     setActivePage('dashboard')
     setSidebarOpen(false)
-    refreshEmployees()
-    notify(`Signed in as ${nextSession.userName} (${nextSession.provider})`)
   }
 
-  const handleLogout = () => {
-    sessionStorage.removeItem(SESSION_KEY)
-    setSession(null)
-    setActivePage('dashboard')
-    setSidebarOpen(false)
-    refreshEmployees()
+  if (authLoading) {
+    return (
+      <div className="login-page">
+        <div className="login-card" style={{ textAlign: 'center' }}>
+          Checking authentication…
+        </div>
+      </div>
+    )
   }
 
-  if (!session) {
+  if (!authUser?.authenticated) {
     return (
       <>
-        <LoginPage employees={employees} onLogin={handleLogin} />
+        <LoginPage />
         <ToastContainer toasts={toasts} />
       </>
     )
   }
 
-  const role = session.role
+  if (authUser.needsOrganization) {
+    return (
+      <>
+        <OrganizationSetupPage
+          user={authUser}
+          onCreated={loadAuth}
+          onLogout={handleLogout}
+          notify={notify}
+        />
+        <ToastContainer toasts={toasts} />
+      </>
+    )
+  }
+
+  const role = authUser.role || 'EMPLOYEE'
   const navItems = role === 'SUPER_ADMIN' ? SUPER_ADMIN_NAV : EMPLOYEE_NAV
   const currentNav = navItems.find((item) => item.id === activePage) || navItems[0]
   const currentEmployee =
-    employees.find((emp) => String(emp.id) === String(session.employeeId)) ||
-    employees[0] ||
+    employees.find((emp) => String(emp.id) === String(authUser.employeeId)) ||
+    employees.find((emp) => emp.email?.toLowerCase() === authUser.email?.toLowerCase()) ||
     null
 
   const navigate = (pageId) => {
@@ -178,14 +216,25 @@ export default function App() {
           <div className="brand-mark">WP</div>
           <div>
             <div className="brand-title">WorkPulse LMS</div>
-            <div className="brand-sub">Leave & Payroll</div>
+            <div className="brand-sub">{authUser.organizationName || 'Leave & Payroll'}</div>
           </div>
         </div>
 
-        <div className="sidebar-user">
-          <div className="sidebar-user-name">{session.userName}</div>
-          <div className="sidebar-user-meta">{session.email}</div>
-          <div className="sidebar-user-meta">via {session.provider}</div>
+        <div className="sidebar-user" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {authUser.picture && (
+            <img
+              src={authUser.picture}
+              alt=""
+              width={32}
+              height={32}
+              style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+            />
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div className="sidebar-user-name">{authUser.name}</div>
+            <div className="sidebar-user-meta">{authUser.email}</div>
+            <div className="sidebar-user-meta">Google OAuth2</div>
+          </div>
         </div>
 
         <nav className="nav-list" aria-label="Main navigation">
@@ -235,7 +284,7 @@ export default function App() {
               {role === 'SUPER_ADMIN' ? 'Super Admin' : 'Employee'}
             </span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
-              Switch Account
+              Sign Out
             </button>
           </div>
         </header>
@@ -246,8 +295,11 @@ export default function App() {
               {activePage === 'dashboard' && (
                 <DashboardPage onNavigate={navigate} notify={notify} />
               )}
-              {activePage === 'employees' && <EmployeesPage notify={notify} />}
+              {activePage === 'employees' && (
+                <EmployeesPage notify={notify} organizationId={authUser.organizationId} />
+              )}
               {activePage === 'departments' && <DepartmentsPage notify={notify} />}
+              {activePage === 'organizations' && <OrganizationsPage notify={notify} />}
               {activePage === 'leaves' && <LeavesPage notify={notify} />}
               {activePage === 'salaries' && <SalariesPage notify={notify} />}
               {activePage === 'payroll' && <PayrollPage notify={notify} />}

@@ -1,8 +1,14 @@
 const API_BASE = '/api'
+let unauthorizedHandler = null
+
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = fn
+}
 
 async function request(path, options = {}) {
   const { body, headers, ...rest } = options
   const response = await fetch(`${API_BASE}${path}`, {
+    credentials: 'include',
     ...rest,
     headers: {
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -10,6 +16,10 @@ async function request(path, options = {}) {
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
+
+  if (response.status === 401 && unauthorizedHandler && path !== '/auth/me') {
+    unauthorizedHandler()
+  }
 
   let payload = null
   const contentType = response.headers.get('content-type') || ''
@@ -34,6 +44,12 @@ async function request(path, options = {}) {
 }
 
 export const lmsApi = {
+  // Auth & Organizations
+  getCurrentUser: () => request('/auth/me'),
+  logout: () => request('/auth/logout', { method: 'POST' }),
+  getOrganizations: () => request('/organizations'),
+  createOrganization: (data) => request('/organizations', { method: 'POST', body: data }),
+
   // Departments & Designations
   getDepartments: () => request('/departments'),
   createDepartment: (data) => request('/departments', { method: 'POST', body: data }),
@@ -98,7 +114,9 @@ export const lmsApi = {
   getEmployeePayslips: (employeeId) => request(`/payslips/${employeeId}`),
   getPayslipById: (id) => request(`/payslips/detail/${id}`),
   downloadPayslipPdf: async (id, payslipNumber) => {
-    const response = await fetch(`${API_BASE}/payslips/${id}/download`)
+    const response = await fetch(`${API_BASE}/payslips/${id}/download`, {
+      credentials: 'include',
+    })
     if (!response.ok) {
       throw new Error(`Failed to download payslip (${response.status})`)
     }

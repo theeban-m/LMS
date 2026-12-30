@@ -8,9 +8,12 @@ import com.lms.entity.Designation;
 import com.lms.entity.Employee;
 import com.lms.entity.EmployeeSalary;
 import com.lms.entity.EmployeeStatus;
+import com.lms.entity.Organization;
+import com.lms.entity.Role;
 import com.lms.exception.DuplicateResourceException;
 import com.lms.exception.ResourceNotFoundException;
 import com.lms.repository.EmployeeRepository;
+import com.lms.repository.OrganizationRepository;
 import com.lms.repository.EmployeeSalaryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,13 +29,17 @@ public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final DepartmentService departmentService;
+    private final OrganizationRepository organizationRepository;
     private final EmployeeSalaryRepository employeeSalaryRepository;
 
-    public EmployeeService(EmployeeRepository employeeRepository,
-                           DepartmentService departmentService,
-                           EmployeeSalaryRepository employeeSalaryRepository) {
+    public EmployeeService(
+            EmployeeRepository employeeRepository,
+            DepartmentService departmentService,
+            OrganizationRepository organizationRepository,
+            EmployeeSalaryRepository employeeSalaryRepository) {
         this.employeeRepository = employeeRepository;
         this.departmentService = departmentService;
+        this.organizationRepository = organizationRepository;
         this.employeeSalaryRepository = employeeSalaryRepository;
     }
 
@@ -55,6 +62,17 @@ public class EmployeeService {
             designation = departmentService.getDesignationEntityById(request.getDesignationId());
         }
 
+        Organization organization = null;
+        if (request.getOrganizationId() != null) {
+            organization = organizationRepository.findById(request.getOrganizationId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Organization not found with id: " + request.getOrganizationId()));
+        } else {
+            List<Organization> orgs = organizationRepository.findAll();
+            if (!orgs.isEmpty()) {
+                organization = orgs.get(0);
+            }
+        }
+
         EmployeeSalary salary = null;
         if (request.getSalaryId() != null) {
             salary = employeeSalaryRepository.findById(request.getSalaryId())
@@ -70,6 +88,8 @@ public class EmployeeService {
         employee.setJoiningDate(request.getJoiningDate());
         employee.setDepartment(department);
         employee.setDesignation(designation);
+        employee.setOrganization(organization);
+        employee.setRole(request.getRole() != null ? request.getRole() : Role.EMPLOYEE);
         employee.setStatus(EmployeeStatus.ACTIVE);
         employee.setSalary(salary);
 
@@ -108,6 +128,9 @@ public class EmployeeService {
         employee.setJoiningDate(request.getJoiningDate());
         employee.setDepartment(department);
         employee.setDesignation(designation);
+        if (request.getRole() != null) {
+            employee.setRole(request.getRole());
+        }
         employee.setSalary(salary);
 
         Employee updated = employeeRepository.save(employee);
@@ -166,6 +189,7 @@ public class EmployeeService {
         response.setEmail(emp.getEmail());
         response.setPhone(emp.getPhone());
         response.setJoiningDate(emp.getJoiningDate());
+        response.setRole(emp.getRole() != null ? emp.getRole() : Role.EMPLOYEE);
         response.setStatus(emp.getStatus());
         response.setCreatedAt(emp.getCreatedAt());
         response.setUpdatedAt(emp.getUpdatedAt());
@@ -187,6 +211,10 @@ public class EmployeeService {
         if (emp.getDesignation() != null) {
             response.setDesignationId(emp.getDesignation().getId());
             response.setDesignationTitle(emp.getDesignation().getTitle());
+        }
+        if (emp.getOrganization() != null) {
+            response.setOrganizationId(emp.getOrganization().getId());
+            response.setOrganizationName(emp.getOrganization().getName());
         }
         return response;
     }

@@ -1,5 +1,6 @@
 package com.lms.dto;
 
+import com.lms.entity.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -43,5 +44,7 @@ public class CreateEmployeeRequest {
     private Long departmentId;
     private Long designationId;
     private Long salaryId;
+    private Long organizationId;
+    private Role role;
 }
 
